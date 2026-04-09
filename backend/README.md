@@ -66,6 +66,7 @@ Get-Content database.sql -Raw | mysql -u root -p
 
 ```bash
 cd backend
+conda activate garbage-monitor
 pip install -r requirements.txt
 ```
 

@@ -11,20 +11,30 @@
 ```text
 algo-service/
   api/                 # HTTP API 蓝图
+    __init__.py        # 蓝图导出
     health.py          # 健康检查接口
     classify.py        # 垃圾分类接口（单张/批量）
     analysis.py        # 摄像头分析与预测接口
+  constants/           # 常量定义
+    __init__.py        # 常量导出
+    classes.py         # 40 类垃圾映射与四大类映射
   utils/               # 工具模块
-    model.py           # YOLO 模型封装与推理
+    __init__.py        # 工具导出
+    model.py           # YOLO 模型管理器（ModelManager）与推理
     backend_api.py     # 主后端数据拉取
-    http_client.py     # HTTP 请求封装
+    http_client.py     # HTTP 客户端封装（Session 复用）
+    response.py        # 统一 API 响应格式
+  ws/                  # WebSocket 模块
+    __init__.py        # WebSocket 导出
+    handler.py         # 消息路由与推流生命周期管理
+    simulator.py       # 模拟摄像头推流逻辑
   models/              # 模型权重目录
     best0612.pt        # 默认 YOLO 分类权重（40 类垃圾）
   videos/              # 模拟摄像头视频目录
     sample1.mp4        # 默认模拟视频
-  app.py               # 服务入口（HTTP + WebSocket）
-  config.py            # 配置与环境变量
-  stream_simulator.py  # 模拟摄像头推流逻辑
+  app.py               # 服务入口（应用工厂 + WSGI）
+  config.py            # 配置（ServiceConfig dataclass）与日志初始化
+  requirements.txt     # Python 依赖
   .env.example         # 环境变量模板
 ```
 
@@ -38,6 +48,7 @@ algo-service/
 
 ```bash
 cd algo-service
+conda activate garbage-monitor
 pip install -r requirements.txt
 ```
 

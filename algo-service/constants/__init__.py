@@ -1,0 +1,4 @@
+# -*- coding: utf-8 -*-
+from .classes import DEFAULT_CLASSES, CLASS_TO_CATEGORY, GARBAGE_CATEGORIES
+
+__all__ = ['DEFAULT_CLASSES', 'CLASS_TO_CATEGORY', 'GARBAGE_CATEGORIES']

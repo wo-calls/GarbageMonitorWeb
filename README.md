@@ -66,6 +66,7 @@ copy frontend\.env.example frontend\.env
 
 ```bash
 cd backend
+conda activate garbage-monitor
 pip install -r requirements.txt
 python app.py
 ```
@@ -74,6 +75,7 @@ python app.py
 
 ```bash
 cd algo-service
+conda activate garbage-monitor
 pip install -r requirements.txt
 python app.py
 ```
@@ -82,6 +84,7 @@ python app.py
 
 ```bash
 cd frontend
+conda activate garbage-monitor
 npm install
 npm run dev
 ```

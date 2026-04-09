@@ -59,6 +59,7 @@ frontend/
 
 ```bash
 cd frontend
+conda activate garbage-monitor
 npm install
 ```
 

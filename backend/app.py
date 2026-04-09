@@ -1,9 +1,14 @@
 # -*- coding: utf-8 -*-
+"""应用工厂"""
+import logging
 from pathlib import Path
-from flask import Flask, send_from_directory, request, make_response
-from config import Config
-from extensions import init_extensions
-from config import init_upload_dirs
+
+from flask import Flask, send_from_directory
+
+from config import Config, init_upload_dirs
+from extensions import init_extensions, db
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(config_class=None):
@@ -12,19 +17,6 @@ def create_app(config_class=None):
     init_upload_dirs(app.config)
     init_extensions(app)
 
-    # 显式处理 CORS 预检（OPTIONS），避免 405
-    @app.before_request
-    def handle_options():
-        if request.method == 'OPTIONS':
-            resp = make_response('', 200)
-            resp.headers['Access-Control-Allow-Origin'] = request.headers.get('Origin') or 'http://localhost:3000'
-            resp.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-            resp.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, Accept, X-Requested-With'
-            resp.headers['Access-Control-Allow-Credentials'] = 'true'
-            resp.headers['Access-Control-Max-Age'] = '86400'
-            return resp
-
-    # 静态文件：上传的图片等，供 /api/static/<subdir>/<filename> 访问
     upload_folder = Path(app.config['UPLOAD_FOLDER'])
 
     @app.route('/api/static/<path:filepath>')
@@ -38,9 +30,8 @@ def create_app(config_class=None):
             return '', 404
         return send_from_directory(folder, filename)
 
-    from extensions import db
     with app.app_context():
-        import models  # noqa: F401 – ensure all models are loaded before create_all
+        import models  # noqa: F401
         db.create_all()
 
     from api import user_bp, admin_bp, camera_bp, detection_bp, file_bp, notification_bp
@@ -55,13 +46,13 @@ def create_app(config_class=None):
     def health():
         return {'code': 200, 'msg': 'ok', 'data': None}
 
-    # 开发时打印路由，便于排查 404
     if app.debug:
         with app.app_context():
             for rule in sorted(app.url_map.iter_rules(), key=lambda r: r.rule):
                 if rule.rule.startswith('/api'):
-                    print(' ', rule.rule, ' ', rule.methods - {'HEAD', 'OPTIONS'})
+                    logger.info('  %s  %s', rule.rule, rule.methods - {'HEAD', 'OPTIONS'})
 
+    logger.info('Flask app created, upload_folder=%s', upload_folder)
     return app
 
 

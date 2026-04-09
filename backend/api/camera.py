@@ -1,57 +1,60 @@
 # -*- coding: utf-8 -*-
+"""摄像头接口"""
+import logging
+
 from flask import Blueprint, request
+from sqlalchemy import func
+
 from extensions import db
 from models import Camera, User, DetectionRecord
 from utils.response import success, fail
 from utils.jwt_utils import login_required
-from sqlalchemy import func
+from utils.permission import get_user_and_role
+from utils.pagination import parse_page_params, paginate
+
+logger = logging.getLogger(__name__)
 
 camera_bp = Blueprint('camera', __name__, url_prefix='')
 
 
-def _camera_query_scope(current_user_id, is_admin):
-    """普通用户只能看自己创建的摄像头，管理员看全部"""
+def _camera_query_scope(current_user_id: int, is_admin: bool):
     q = Camera.query
     if not is_admin:
         q = q.filter(Camera.user_id == current_user_id)
     return q
 
 
+def _parse_float(value):
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 @camera_bp.get('/page')
 @login_required
 def page(current_user_id):
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
+    _, is_admin = get_user_and_role(current_user_id)
     q = _camera_query_scope(current_user_id, is_admin)
     params = request.args
-    current = max(1, int(params.get('current', 1)))
-    size = min(100, max(1, int(params.get('size', 10))))
+    page_params = parse_page_params(params)
     if params.get('name'):
         q = q.filter(Camera.name.like(f'%{params.get("name")}%'))
     if params.get('location'):
         q = q.filter(Camera.location.like(f'%{params.get("location")}%'))
     if params.get('status') is not None and params.get('status') != '':
         q = q.filter(Camera.status == int(params.get('status')))
-    total = q.count()
-    items = q.order_by(Camera.id.desc()).offset((current - 1) * size).limit(size).all()
-    records = [c.to_dict(with_user=is_admin) for c in items]
-    pages = (total + size - 1) // size if size else 0
-    return success({
-        'records': records,
-        'total': total,
-        'size': size,
-        'current': current,
-        'pages': pages,
-    })
+    q = q.order_by(Camera.id.desc())
+    return success(paginate(q, page_params, serialize_fn=lambda c: c.to_dict(with_user=is_admin)))
 
 
 @camera_bp.get('/<int:camera_id>')
 @login_required
 def get_one(camera_id, current_user_id):
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
-    q = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id)
-    cam = q.first()
+    _, is_admin = get_user_and_role(current_user_id)
+    cam = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id).first()
     if not cam:
         return fail('摄像头不存在', 404)
     return success(cam.to_dict(with_user=is_admin))
@@ -67,29 +70,14 @@ def create(current_user_id):
         return fail('设备名称不能为空')
     if not location:
         return fail('安装位置不能为空')
-    rtsp_url = (data.get('rtspUrl') or data.get('rtsp_url') or '').strip() or None
-    is_simulated = bool(data.get('isSimulated') or data.get('is_simulated'))
-    simulated_video_path = (data.get('simulatedVideoPath') or data.get('simulated_video_path') or '').strip() or None
-    longitude = data.get('longitude')
-    latitude = data.get('latitude')
-    if longitude is not None:
-        try:
-            longitude = float(longitude)
-        except (TypeError, ValueError):
-            longitude = None
-    if latitude is not None:
-        try:
-            latitude = float(latitude)
-        except (TypeError, ValueError):
-            latitude = None
     cam = Camera(
         name=name,
         location=location,
-        rtsp_url=rtsp_url,
-        is_simulated=is_simulated,
-        simulated_video_path=simulated_video_path,
-        longitude=longitude,
-        latitude=latitude,
+        rtsp_url=(data.get('rtspUrl') or data.get('rtsp_url') or '').strip() or None,
+        is_simulated=bool(data.get('isSimulated') or data.get('is_simulated')),
+        simulated_video_path=(data.get('simulatedVideoPath') or data.get('simulated_video_path') or '').strip() or None,
+        longitude=_parse_float(data.get('longitude')),
+        latitude=_parse_float(data.get('latitude')),
         status=1,
         user_id=current_user_id,
     )
@@ -105,10 +93,8 @@ def update(current_user_id):
     cid = data.get('id')
     if not cid:
         return fail('缺少摄像头ID')
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
-    q = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == int(cid))
-    cam = q.first()
+    _, is_admin = get_user_and_role(current_user_id)
+    cam = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == int(cid)).first()
     if not cam:
         return fail('摄像头不存在', 404)
     if 'name' in data and data.get('name') is not None:
@@ -126,15 +112,9 @@ def update(current_user_id):
     if 'status' in data:
         cam.status = int(data.get('status'))
     if 'longitude' in data:
-        try:
-            cam.longitude = float(data.get('longitude')) if data.get('longitude') is not None else None
-        except (TypeError, ValueError):
-            pass
+        cam.longitude = _parse_float(data.get('longitude'))
     if 'latitude' in data:
-        try:
-            cam.latitude = float(data.get('latitude')) if data.get('latitude') is not None else None
-        except (TypeError, ValueError):
-            pass
+        cam.latitude = _parse_float(data.get('latitude'))
     db.session.commit()
     return success()
 
@@ -142,10 +122,8 @@ def update(current_user_id):
 @camera_bp.delete('/<int:camera_id>')
 @login_required
 def delete(camera_id, current_user_id):
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
-    q = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id)
-    cam = q.first()
+    _, is_admin = get_user_and_role(current_user_id)
+    cam = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id).first()
     if not cam:
         return fail('摄像头不存在', 404)
     db.session.delete(cam)
@@ -156,10 +134,8 @@ def delete(camera_id, current_user_id):
 @camera_bp.put('/<int:camera_id>/status')
 @login_required
 def update_status(camera_id, current_user_id):
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
-    q = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id)
-    cam = q.first()
+    _, is_admin = get_user_and_role(current_user_id)
+    cam = _camera_query_scope(current_user_id, is_admin).filter(Camera.id == camera_id).first()
     if not cam:
         return fail('摄像头不存在', 404)
     data = request.get_json() or {}
@@ -174,11 +150,8 @@ def update_status(camera_id, current_user_id):
 @camera_bp.get('/map')
 @login_required
 def map_data(current_user_id):
-    user = db.session.get(User, current_user_id)
-    is_admin = user and user.role == 1
-    q = _camera_query_scope(current_user_id, is_admin)
-    cams = q.all()
-    # 每个摄像头的检测记录数
+    _, is_admin = get_user_and_role(current_user_id)
+    cams = _camera_query_scope(current_user_id, is_admin).all()
     counts = db.session.query(
         DetectionRecord.camera_id,
         func.count(DetectionRecord.id).label('cnt')

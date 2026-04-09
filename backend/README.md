@@ -11,27 +11,34 @@
 ```text
 backend/
   api/                  # 路由层
-    user.py             # 用户接口（登录、注册、个人中心）
-    camera.py           # 摄像头接口（CRUD、状态管理）
-    detection.py        # 检测记录接口（分页、处理、上传）
-    file_api.py         # 文件上传接口
+    __init__.py         # 蓝图导出
+    user.py             # 用户接口（登录、注册、个人中心、管理员用户管理）
+    camera.py           # 摄像头接口（CRUD、状态管理、地图标记）
+    detection.py        # 检测记录接口（分页、处理、上传、批量删除）
+    file_api.py         # 文件上传与下载接口
     admin.py            # 管理端统计接口
-    notification.py     # 通知接口
+    notification.py     # 通知接口（发送、分页、已读、历史）
   models/               # 数据模型
+    __init__.py         # 模型导出
     user.py             # 用户模型
     camera.py           # 摄像头模型
     detection_record.py # 检测记录模型
     notification.py     # 通知模型
   utils/                # 工具模块
-    jwt_utils.py        # JWT 认证装饰器
-    response.py         # 统一响应格式
+    __init__.py         # 统一导出
+    response.py         # 统一 API 响应格式（success/fail/unauthorized/not_found/forbidden）
+    jwt_utils.py        # JWT 工具与认证装饰器（login_required/admin_required）
+    pagination.py       # 通用分页工具（parse_page_params/paginate）
+    permission.py       # 权限检查工具（get_user_and_role/is_admin_user）
+    upload.py           # 文件上传与 base64 图片保存工具
   uploads/              # 本地上传目录（运行时生成）
     avatar/             # 用户头像
     detection/          # 检测图片
-  app.py                # 应用入口
-  config.py             # 配置与环境变量
-  extensions.py         # Flask 扩展初始化
+  app.py                # 应用入口（应用工厂模式）
+  config.py             # 配置、环境变量、日志初始化
+  extensions.py         # Flask 扩展初始化（SQLAlchemy、CORS）
   .env.example          # 环境变量模板
+  requirements.txt      # Python 依赖
 ```
 
 ## 环境要求
@@ -59,7 +66,6 @@ Get-Content database.sql -Raw | mysql -u root -p
 
 ```bash
 cd backend
-conda activate garbage-monitor
 pip install -r requirements.txt
 ```
 
@@ -91,22 +97,28 @@ python app.py
 | `JWT_ACCESS_TOKEN_EXPIRES` | `604800`                    | Token 有效期（秒，默认 7 天） |
 | `UPLOAD_FOLDER`            | `./uploads`                 | 上传文件存储目录            |
 | `SQLALCHEMY_ECHO`          | `0`                         | SQL 日志开关（1=开启）      |
+| `LOG_LEVEL`                | `INFO`                      | 日志级别（DEBUG/INFO/WARNING/ERROR） |
+| `CORS_ORIGINS`             | `http://localhost:3000`     | 允许的跨域来源（Config 中配置）  |
 
 ## 接口概览
 
 ### 用户模块（/api/user）
 
-| 接口          | 方法     | 说明     | 权限  |
-|-------------|--------|--------|-----|
-| `/login`    | POST   | 用户登录   | 公开  |
-| `/register` | POST   | 用户注册   | 公开  |
-| `/logout`   | POST   | 退出登录   | 公开  |
-| `/profile`  | GET    | 获取个人信息 | 需登录 |
-| `/profile`  | PUT    | 更新个人信息 | 需登录 |
-| `/password` | PUT    | 修改密码   | 需登录 |
-| `/list`     | GET    | 用户列表   | 管理员 |
-| `/<id>`     | PUT    | 更新用户信息 | 管理员 |
-| `/<id>`     | DELETE | 删除用户   | 管理员 |
+| 接口                         | 方法     | 说明       | 权限  |
+|----------------------------|--------|----------|-----|
+| `/login`                   | POST   | 用户登录     | 公开  |
+| `/register`                | POST   | 用户注册     | 公开  |
+| `/logout`                  | POST   | 退出登录     | 公开  |
+| `/profile`                 | GET    | 获取个人信息   | 需登录 |
+| `/profile`                 | PUT    | 更新个人信息   | 需登录 |
+| `/password`                | POST   | 修改密码     | 需登录 |
+| `/page`                    | GET    | 用户分页列表   | 管理员 |
+| `/<id>`                    | GET    | 获取用户详情   | 管理员 |
+| ``                         | POST   | 新增用户     | 管理员 |
+| ``                         | PUT    | 更新用户信息   | 管理员 |
+| `/<id>`                    | DELETE | 删除用户     | 管理员 |
+| `/<id>/reset-password`     | PUT    | 重置用户密码   | 管理员 |
+| `/<id>/status`             | PUT    | 更新用户状态   | 管理员 |
 
 ### 摄像头模块（/api/camera）
 
@@ -115,27 +127,30 @@ python app.py
 | `/page`        | GET    | 分页查询摄像头 | 需登录 |
 | `/<id>`        | GET    | 获取摄像头详情 | 需登录 |
 | ``             | POST   | 创建摄像头   | 需登录 |
-| `/<id>`        | PUT    | 更新摄像头   | 需登录 |
+| ``             | PUT    | 更新摄像头   | 需登录 |
 | `/<id>`        | DELETE | 删除摄像头   | 需登录 |
 | `/<id>/status` | PUT    | 更新摄像头状态 | 需登录 |
-| `/map-markers` | GET    | 获取地图标记点 | 需登录 |
+| `/map`         | GET    | 获取地图标记点 | 需登录 |
 
 ### 检测记录模块（/api/detection）
 
-| 接口                | 方法     | 说明       | 权限  |
-|-------------------|--------|----------|-----|
-| `/record/page`    | GET    | 分页查询检测记录 | 需登录 |
-| `/record/<id>`    | GET    | 获取检测记录详情 | 需登录 |
-| `/record`         | POST   | 新增检测记录   | 需登录 |
-| `/record/process` | PUT    | 处理检测记录   | 需登录 |
-| `/record/<id>`    | DELETE | 删除检测记录   | 需登录 |
-| `/record/clear`   | DELETE | 清空检测记录   | 管理员 |
+| 接口                        | 方法     | 说明        | 权限  |
+|---------------------------|--------|-----------|-----|
+| `/record/page`            | GET    | 分页查询检测记录  | 需登录 |
+| `/record/<id>`            | GET    | 获取检测记录详情  | 需登录 |
+| `/record`                 | POST   | 新增检测记录    | 需登录 |
+| `/record/<id>/process`    | PUT    | 更新处理状态    | 需登录 |
+| `/record/process`         | PUT    | 处理检测记录    | 需登录 |
+| `/record/clear-all`       | DELETE | 清空检测记录    | 需登录 |
+| `/record/batch`           | DELETE | 批量删除检测记录  | 需登录 |
+| `/record/<id>`            | DELETE | 删除单条检测记录  | 需登录 |
 
 ### 文件模块（/api/file）
 
-| 接口        | 方法   | 说明   | 权限  |
-|-----------|------|------|-----|
-| `/upload` | POST | 上传文件 | 需登录 |
+| 接口                  | 方法   | 说明     | 权限  |
+|---------------------|------|--------|-----|
+| `/upload/<bucket>`  | POST | 上传文件   | 需登录 |
+| `/<bucket>/<key>`   | GET  | 获取上传文件 | 公开  |
 
 ### 管理端模块（/api/admin）
 
@@ -145,16 +160,27 @@ python app.py
 
 ### 通知模块（/api/notification）
 
-| 接口           | 方法  | 说明     | 权限  |
-|--------------|-----|--------|-----|
-| `/page`      | GET | 分页查询通知 | 需登录 |
-| `/<id>/read` | PUT | 标记已读   | 需登录 |
+| 接口              | 方法     | 说明      | 权限  |
+|-----------------|--------|---------|-----|
+| `/send`         | POST   | 发送通知    | 需登录 |
+| `/page`         | GET    | 分页查询通知  | 需登录 |
+| `/unread-count` | GET    | 获取未读数量  | 需登录 |
+| `/<id>/read`    | PUT    | 标记单条已读  | 需登录 |
+| `/read-all`     | PUT    | 标记全部已读  | 需登录 |
+| `/history/clear` | DELETE | 清空发送记录  | 需登录 |
+| `/history`      | GET    | 获取发送历史  | 需登录 |
+
+### 健康检查
+
+| 接口         | 方法  | 说明   | 权限 |
+|------------|-----|------|----|
+| `/api/health` | GET | 健康检查 | 公开 |
 
 ### 静态资源（/api/static）
 
-| 接口                     | 方法  | 说明      | 权限 |
-|------------------------|-----|---------|----|
-| `/<subdir>/<filename>` | GET | 获取上传的文件 | 公开 |
+| 接口                      | 方法  | 说明      | 权限 |
+|-------------------------|-----|---------|----|
+| `/<subdir>/<filename>`  | GET | 获取上传的文件 | 公开 |
 
 ## 认证机制
 
@@ -168,9 +194,9 @@ Authorization: Bearer <token>
 
 ### 权限控制
 
-- **公开接口**：登录、注册、静态资源
+- **公开接口**：登录、注册、静态资源、健康检查
 - **需登录接口**：大部分业务接口
-- **管理员接口**：用户管理、统计接口、清空记录
+- **管理员接口**：用户管理、统计接口
 
 ### 权限判断逻辑
 

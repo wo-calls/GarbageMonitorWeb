@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""文件上传与下载（头像、检测图片等），可与主后端同机部署，前端 VITE_FILE_URL 指向主后端 /api 即可。"""
-import uuid
+"""文件上传与下载"""
+import logging
 from pathlib import Path
+
 from flask import Blueprint, request, current_app, send_from_directory
+
 from utils.response import success, fail
 from utils.jwt_utils import login_required
+from utils.upload import ALLOWED_BUCKETS, save_uploaded_file
+
+logger = logging.getLogger(__name__)
 
 file_bp = Blueprint('file', __name__, url_prefix='')
-
-# 支持 avatar / avatars 两种桶名，避免前端历史使用 avatars 时 404
-ALLOWED_BUCKETS = ('avatar', 'avatars', 'detection', 'cache')
 
 
 @file_bp.route('/upload/<bucket>', methods=['POST'])
@@ -22,18 +24,10 @@ def upload(bucket, current_user_id):
     f = request.files['file']
     if not f.filename:
         return fail('请选择文件', 400)
-    ext = Path(f.filename).suffix or '.jpg'
-    if ext and not ext.startswith('.'):
-        ext = '.' + ext
-    name = f'{uuid.uuid4().hex}{ext}'
-    root = Path(current_app.config['UPLOAD_FOLDER'])
-    folder = root / bucket
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / name
-    f.save(str(path))
-    # 返回可访问 URL：与主站同源时用 /api/static/...
-    url = f'/api/static/{bucket}/{name}'
-    return success({'url': url, 'bucket': bucket, 'objectKey': name})
+    result = save_uploaded_file(f, bucket)
+    if not result:
+        return fail('文件保存失败', 500)
+    return success(result)
 
 
 @file_bp.get('/<bucket>/<path:object_key>')

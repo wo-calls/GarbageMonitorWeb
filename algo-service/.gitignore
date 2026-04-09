@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Local env
+.env
+
+# Model weights and videos are local runtime assets
+weights/*.pt
+weights/*.onnx
+demo_videos/*.mp4
+demo_videos/*.avi
+demo_videos/*.mov
+
+# Videos directory - only keep sample1.mp4 and README.md
+videos/*.mp4
+videos/*.MP4
+videos/*.avi
+videos/*.mov
+!videos/sample1.mp4

@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Local environment
+.env
+
+# Runtime uploads
+uploads/avatar/*
+uploads/detection/*
+!uploads/avatar/.gitkeep
+!uploads/detection/.gitkeep

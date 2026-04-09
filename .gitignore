@@ -1,0 +1,15 @@
+# Model training directory (large datasets)
+model-training/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,14 @@
+# WeChat DevTools
+project.private.config.json
+
+# Local env (if any)
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,4 +1,13 @@
 const api = require('../../utils/api')
+const {
+  validateUsername,
+  validatePassword,
+  validateConfirmPassword,
+  validateEmail,
+  validatePhone,
+  validateForm,
+} = require('../../utils/validate')
+const { IMAGE } = require('../../utils/constants')
 
 Page({
   data: {
@@ -10,10 +19,10 @@ Page({
     loading: false,
     showPassword: false,
     showConfirmPassword: false,
-    userIconPath: '/images/icon-user.svg',
-    lockIconPath: '/images/icon-lock.svg',
-    emailIconPath: '/images/icon-email.svg',
-    phoneIconPath: '/images/icon-phone.svg',
+    userIconPath: IMAGE.iconUser,
+    lockIconPath: IMAGE.iconLock,
+    emailIconPath: IMAGE.iconEmail,
+    phoneIconPath: IMAGE.iconPhone,
   },
 
   onInput(e) {
@@ -31,18 +40,18 @@ Page({
 
   async handleRegister() {
     const { username, password, confirmPassword, email, phone } = this.data
-    if (!username.trim() || username.trim().length < 2) {
-      wx.showToast({ title: '用户名至少2个字符', icon: 'none' })
+    const error = validateForm([
+      validateUsername(username),
+      validatePassword(password),
+      validateConfirmPassword(password, confirmPassword),
+      validateEmail(email),
+      validatePhone(phone),
+    ])
+    if (error) {
+      wx.showToast({ title: error, icon: 'none' })
       return
     }
-    if (!password || password.length < 6) {
-      wx.showToast({ title: '密码至少6个字符', icon: 'none' })
-      return
-    }
-    if (password !== confirmPassword) {
-      wx.showToast({ title: '两次密码输入不一致', icon: 'none' })
-      return
-    }
+
     this.setData({ loading: true })
     try {
       await api.post('/user/register', {
@@ -52,9 +61,7 @@ Page({
         phone: phone.trim() || undefined,
       })
       wx.showToast({ title: '注册成功', icon: 'success' })
-      setTimeout(() => {
-        wx.navigateBack()
-      }, 1000)
+      setTimeout(() => wx.navigateBack(), 1000)
     } catch (err) {
       wx.showToast({ title: err.message || '注册失败', icon: 'none' })
     } finally {
@@ -64,5 +71,5 @@ Page({
 
   goBack() {
     wx.navigateBack()
-  }
+  },
 })

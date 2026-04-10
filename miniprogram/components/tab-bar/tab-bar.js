@@ -1,22 +1,26 @@
+const { IMAGE } = require('../../utils/constants')
+
 Component({
   properties: {
     active: {
       type: String,
-      value: 'index'
-    }
+      value: 'index',
+    },
   },
+
   data: {
-    taskIcon: '/images/icon-task.svg',
-    taskIconActive: '/images/icon-task-active.svg',
-    profileIcon: '/images/icon-profile.svg',
-    profileIconActive: '/images/icon-profile-active.svg',
+    taskIcon: IMAGE.iconTask,
+    taskIconActive: IMAGE.iconTaskActive,
+    profileIcon: IMAGE.iconProfile,
+    profileIconActive: IMAGE.iconProfileActive,
   },
+
   methods: {
     switchTab(e) {
       const page = e.currentTarget.dataset.page
       if (page === this.data.active) return
       const url = page === 'index' ? '/pages/index/index' : '/pages/profile/profile'
       wx.reLaunch({ url })
-    }
-  }
+    },
+  },
 })

@@ -1,54 +1,57 @@
-<navigation-bar title="注册" back="{{true}}" color="black" background="#f0f2f5"></navigation-bar>
+<navigation-bar title="注册" back="{{true}}" color="black" background="#f5f6f8"></navigation-bar>
 <scroll-view class="scrollarea" scroll-y type="list">
-  <view class="register-page">
-    <view class="register-bg"></view>
-
+  <view class="register-page fade-in">
     <view class="register-header">
-      <text class="register-title">创建新账号</text>
-      <text class="register-subtitle">注册后即可使用清扫任务功能</text>
+      <view class="header-bg"></view>
+      <view class="header-content">
+        <text class="header-title">创建新账号</text>
+        <text class="header-subtitle">注册后即可使用清扫任务功能</text>
+      </view>
     </view>
 
-    <view class="register-form-card">
-      <view class="form-row">
-        <view class="form-icon-wrap">
-          <image class="form-icon-img" src="{{userIconPath}}" mode="aspectFit"></image>
+    <view class="register-card card">
+      <view class="form-field">
+        <view class="field-icon">
+          <image class="field-icon-img" src="{{userIconPath}}" mode="aspectFit"></image>
         </view>
         <input
-          class="input-field"
+          class="field-input"
           placeholder="至少2个字符"
-          placeholder-class="input-placeholder"
+          placeholder-class="field-placeholder"
           value="{{username}}"
           bindinput="onInput"
           data-field="username"
           maxlength="50"
         />
       </view>
-      <view class="form-row">
-        <view class="form-icon-wrap">
-          <image class="form-icon-img" src="{{lockIconPath}}" mode="aspectFit"></image>
+
+      <view class="form-field">
+        <view class="field-icon">
+          <image class="field-icon-img" src="{{lockIconPath}}" mode="aspectFit"></image>
         </view>
         <input
-          class="input-field input-field--password"
+          class="field-input field-input--password"
           placeholder="至少6个字符"
-          placeholder-class="input-placeholder"
+          placeholder-class="field-placeholder"
           password="{{!showPassword}}"
           value="{{password}}"
           bindinput="onInput"
           data-field="password"
           maxlength="50"
         />
-        <view class="toggle-pwd" bindtap="togglePassword">
-          <text class="toggle-pwd__text">{{showPassword ? '隐藏' : '显示'}}</text>
+        <view class="field-toggle" bindtap="togglePassword">
+          <text class="field-toggle-text">{{showPassword ? '隐藏' : '显示'}}</text>
         </view>
       </view>
-      <view class="form-row">
-        <view class="form-icon-wrap">
-          <image class="form-icon-img" src="{{lockIconPath}}" mode="aspectFit"></image>
+
+      <view class="form-field">
+        <view class="field-icon">
+          <image class="field-icon-img" src="{{lockIconPath}}" mode="aspectFit"></image>
         </view>
         <input
-          class="input-field input-field--password"
+          class="field-input field-input--password"
           placeholder="再次输入密码"
-          placeholder-class="input-placeholder"
+          placeholder-class="field-placeholder"
           password="{{!showConfirmPassword}}"
           value="{{confirmPassword}}"
           bindinput="onInput"
@@ -56,32 +59,34 @@
           bindconfirm="handleRegister"
           maxlength="50"
         />
-        <view class="toggle-pwd" bindtap="toggleConfirmPassword">
-          <text class="toggle-pwd__text">{{showConfirmPassword ? '隐藏' : '显示'}}</text>
+        <view class="field-toggle" bindtap="toggleConfirmPassword">
+          <text class="field-toggle-text">{{showConfirmPassword ? '隐藏' : '显示'}}</text>
         </view>
       </view>
-      <view class="form-row form-row--optional">
-        <view class="form-icon-wrap">
-          <image class="form-icon-img" src="{{emailIconPath}}" mode="aspectFit"></image>
+
+      <view class="form-field form-field--optional">
+        <view class="field-icon field-icon--optional">
+          <image class="field-icon-img" src="{{emailIconPath}}" mode="aspectFit"></image>
         </view>
         <input
-          class="input-field"
-          placeholder="选填"
-          placeholder-class="input-placeholder"
+          class="field-input"
+          placeholder="邮箱（选填）"
+          placeholder-class="field-placeholder"
           value="{{email}}"
           bindinput="onInput"
           data-field="email"
           maxlength="128"
         />
       </view>
-      <view class="form-row form-row--optional">
-        <view class="form-icon-wrap">
-          <image class="form-icon-img" src="{{phoneIconPath}}" mode="aspectFit"></image>
+
+      <view class="form-field form-field--optional">
+        <view class="field-icon field-icon--optional">
+          <image class="field-icon-img" src="{{phoneIconPath}}" mode="aspectFit"></image>
         </view>
         <input
-          class="input-field"
-          placeholder="选填"
-          placeholder-class="input-placeholder"
+          class="field-input"
+          placeholder="手机号（选填）"
+          placeholder-class="field-placeholder"
           type="number"
           value="{{phone}}"
           bindinput="onInput"
@@ -89,6 +94,7 @@
           maxlength="11"
         />
       </view>
+
       <button class="btn-register" bindtap="handleRegister" loading="{{loading}}" disabled="{{loading}}">
         注 册
       </button>

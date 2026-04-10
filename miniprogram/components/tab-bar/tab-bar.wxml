@@ -6,11 +6,11 @@
     hover-class="tab-bar__item--pressed"
     hover-stay-time="80"
   >
-    <view class="tab-bar__item-bg"></view>
-    <view class="tab-bar__item-content">
-      <view class="tab-bar__icon" aria-hidden="true">
+    <view class="tab-bar__indicator"></view>
+    <view class="tab-bar__content">
+      <view class="tab-bar__icon">
         <image
-          class="tab-icon-img"
+          class="tab-bar__icon-img"
           src="{{active === 'index' ? taskIconActive : taskIcon}}"
           mode="aspectFit"
         ></image>
@@ -25,11 +25,11 @@
     hover-class="tab-bar__item--pressed"
     hover-stay-time="80"
   >
-    <view class="tab-bar__item-bg"></view>
-    <view class="tab-bar__item-content">
-      <view class="tab-bar__icon" aria-hidden="true">
+    <view class="tab-bar__indicator"></view>
+    <view class="tab-bar__content">
+      <view class="tab-bar__icon">
         <image
-          class="tab-icon-img"
+          class="tab-bar__icon-img"
           src="{{active === 'profile' ? profileIconActive : profileIcon}}"
           mode="aspectFit"
         ></image>

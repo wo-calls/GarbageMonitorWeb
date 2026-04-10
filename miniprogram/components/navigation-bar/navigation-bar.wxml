@@ -1,36 +1,28 @@
-<view class="weui-navigation-bar {{extClass}}">
-  <view class="weui-navigation-bar__inner {{ios ? 'ios' : 'android'}}" style="color: {{color}}; background: {{background}}; {{displayStyle}}; {{innerPaddingRight}}; {{safeAreaTop}};">
-    <view class='weui-navigation-bar__left' style="{{leftWidth}};">
+<view class="nav-bar {{extClass}}">
+  <view class="nav-bar__inner {{ios ? 'nav-bar--ios' : 'nav-bar--android'}}" style="color: {{color}}; background: {{background}}; {{displayStyle}}; {{innerPaddingRight}}; {{safeAreaTop}};">
+    <view class="nav-bar__left" style="{{leftWidth}};">
       <block wx:if="{{back || homeButton}}">
-        <block wx:if="{{back}}">
-          <view class="weui-navigation-bar__buttons weui-navigation-bar__buttons_goback">
-            <view bindtap="back" class="weui-navigation-bar__btn_goback_wrapper" hover-class="weui-active" hover-stay-time="100" aria-role="button" aria-label="返回">
-              <image class="nav-back-icon" src="{{backIconPath}}" mode="aspectFit"></image>
-            </view>
-          </view>
-        </block>
-        <block wx:if="{{homeButton}}">
-          <view class="weui-navigation-bar__buttons weui-navigation-bar__buttons_home">
-            <view bindtap="home" class="weui-navigation-bar__btn_home_wrapper" hover-class="weui-active" hover-stay-time="100" aria-role="button" aria-label="首页">
-              <image class="nav-home-icon" src="/images/icon-home.svg" mode="aspectFit"></image>
-            </view>
-          </view>
-        </block>
+        <view wx:if="{{back}}" class="nav-bar__btn" bindtap="back" hover-class="nav-bar__btn--active" hover-stay-time="100" aria-role="button" aria-label="返回">
+          <image class="nav-bar__back-icon" src="{{backIconPath}}" mode="aspectFit"></image>
+        </view>
+        <view wx:if="{{homeButton}}" class="nav-bar__btn" bindtap="home" hover-class="nav-bar__btn--active" hover-stay-time="100" aria-role="button" aria-label="首页">
+          <image class="nav-bar__home-icon" src="/images/icon-home.svg" mode="aspectFit"></image>
+        </view>
       </block>
       <block wx:else>
         <slot name="left"></slot>
       </block>
     </view>
 
-    <view class='weui-navigation-bar__center'>
-      <view wx:if="{{loading}}" class="weui-navigation-bar__loading" aria-role="alert">
-        <view class="weui-loading" aria-role="img" aria-label="加载中"></view>
+    <view class="nav-bar__center">
+      <view wx:if="{{loading}}" class="nav-bar__loading" aria-role="alert">
+        <view class="nav-bar__loading-icon" aria-role="img" aria-label="加载中"></view>
       </view>
-      <text wx:else class='weui-navigation-bar__title'>{{title}}</text>
+      <text wx:else class="nav-bar__title">{{title}}</text>
       <slot name="center"></slot>
     </view>
 
-    <view class='weui-navigation-bar__right'>
+    <view class="nav-bar__right">
       <slot name="right"></slot>
     </view>
   </view>

@@ -1,3 +1,5 @@
+const auth = require('./utils/auth')
+
 App({
   globalData: {
     userInfo: null,
@@ -5,30 +7,31 @@ App({
   },
 
   onLaunch() {
-    const token = wx.getStorageSync('token')
-    const userInfo = wx.getStorageSync('userInfo')
+    this._restoreLoginState()
+  },
+
+  _restoreLoginState() {
+    const token = auth.getToken()
+    const userInfo = auth.getUserInfo()
     if (token && userInfo) {
       this.globalData.token = token
-      this.globalData.userInfo = typeof userInfo === 'string' ? JSON.parse(userInfo) : userInfo
+      this.globalData.userInfo = userInfo
     }
   },
 
   checkLogin() {
-    return !!wx.getStorageSync('token')
+    return auth.isLoggedIn()
   },
 
   setLoginInfo(token, userInfo) {
     this.globalData.token = token
     this.globalData.userInfo = userInfo
-    wx.setStorageSync('token', token)
-    wx.setStorageSync('userInfo', JSON.stringify(userInfo))
+    auth.setLoginInfo(token, userInfo)
   },
 
   logout() {
     this.globalData.token = null
     this.globalData.userInfo = null
-    wx.removeStorageSync('token')
-    wx.removeStorageSync('userInfo')
-    wx.reLaunch({ url: '/pages/login/login' })
-  }
+    auth.logout()
+  },
 })

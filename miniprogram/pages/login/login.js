@@ -1,4 +1,6 @@
 const api = require('../../utils/api')
+const { validateUsername, validatePassword, validateForm } = require('../../utils/validate')
+const { IMAGE } = require('../../utils/constants')
 const app = getApp()
 
 Page({
@@ -7,9 +9,9 @@ Page({
     password: '',
     loading: false,
     showPassword: false,
-    logoPath: '/images/logo.svg',
-    userIconPath: '/images/icon-user.svg',
-    lockIconPath: '/images/icon-lock.svg',
+    logoPath: IMAGE.logo,
+    userIconPath: IMAGE.iconUser,
+    lockIconPath: IMAGE.iconLock,
   },
 
   onLoad() {
@@ -32,17 +34,21 @@ Page({
 
   async handleLogin() {
     const { username, password } = this.data
-    if (!username.trim()) {
-      wx.showToast({ title: '请输入用户名', icon: 'none' })
+    const error = validateForm([
+      validateUsername(username),
+      validatePassword(password),
+    ])
+    if (error) {
+      wx.showToast({ title: error, icon: 'none' })
       return
     }
-    if (!password) {
-      wx.showToast({ title: '请输入密码', icon: 'none' })
-      return
-    }
+
     this.setData({ loading: true })
     try {
-      const res = await api.post('/user/login', { username: username.trim(), password })
+      const res = await api.post('/user/login', {
+        username: username.trim(),
+        password,
+      })
       app.setLoginInfo(res.data.token, res.data.userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
       setTimeout(() => {
@@ -56,7 +62,6 @@ Page({
   },
 
   goRegister() {
-    wx.navigateTo({ url: '/pages/register/register' }
-    )
-  }
+    wx.navigateTo({ url: '/pages/register/register' })
+  },
 })

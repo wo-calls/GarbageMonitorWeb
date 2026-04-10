@@ -1,6 +1,8 @@
 const api = require('../../utils/api')
 const config = require('../../utils/config')
 const { parseDetectionResult } = require('../../utils/detection-format')
+const { formatTime, formatRelativeTime } = require('../../utils/format')
+const { IMAGE, PAGE_SIZE } = require('../../utils/constants')
 const app = getApp()
 
 Page({
@@ -10,12 +12,12 @@ Page({
     refreshing: false,
     activeTab: 'all',
     currentPage: 1,
-    pageSize: 50,
+    pageSize: PAGE_SIZE,
     total: 0,
     hasMore: true,
     loadingMore: false,
     pendingCount: 0,
-    emptyIconPath: '/images/icon-empty.svg',
+    emptyIconPath: IMAGE.iconEmpty,
   },
 
   _timer: null,
@@ -96,13 +98,12 @@ Page({
       }
       const res = await api.get('/detection/record/page', params)
       const tasks = (res.data.records || []).map(r => this.formatTask(r))
-      
+
       let cameraGroups
       if (this.data.activeTab === 'done') {
         const allRes = await api.get('/detection/record/page', {
           current: 1,
           size: 100,
-          cameraId: this.data.cameraId || '',
           notifiedOnly: true,
         })
         const allTasks = (allRes.data.records || []).map(r => this.formatTask(r))
@@ -111,9 +112,9 @@ Page({
       } else {
         cameraGroups = this.groupByCamera(tasks)
       }
-      
+
       const pendingCount = this.flattenGroups().filter(t => t.processed === 0).length
-      
+
       this._lastPendingCount = pendingCount
       this.setData({
         cameraGroups,
@@ -140,7 +141,7 @@ Page({
       const newTasks = (res.data.records || []).map(r => this.formatTask(r))
       const allTasks = this.flattenGroups().concat(newTasks)
       const cameraGroups = this.groupByCamera(allTasks)
-      
+
       this.setData({
         cameraGroups,
         currentPage: nextPage,
@@ -163,12 +164,12 @@ Page({
 
   groupByCamera(tasks) {
     const groupMap = new Map()
-    
+
     tasks.forEach(task => {
       const cameraId = task.cameraId || 0
       const cameraName = task.cameraName || '未知设备'
       const key = `${cameraId}_${cameraName}`
-      
+
       if (!groupMap.has(key)) {
         groupMap.set(key, {
           cameraId,
@@ -181,53 +182,42 @@ Page({
           firstPendingId: null,
         })
       }
-      
+
       const group = groupMap.get(key)
       group.tasks.push(task)
-      
+
       if (task.processed === 0) {
         group.pendingCount++
         if (!group.firstPendingId) {
           group.firstPendingId = task.id
         }
       }
-      
+
       if (new Date(task.detectionTime) > new Date(group.latestTime)) {
         group.latestTime = task.detectionTime
         group.latestTask = task
       }
     })
-    
-    const groups = Array.from(groupMap.values())
-    groups.sort((a, b) => {
+
+    return Array.from(groupMap.values()).sort((a, b) => {
       if (a.pendingCount !== b.pendingCount) {
         return b.pendingCount - a.pendingCount
       }
       return new Date(b.latestTime) - new Date(a.latestTime)
     })
-    
-    return groups
   },
 
   formatTask(record) {
     const parsed = parseDetectionResult(record.detectionResult)
-    const resultText = parsed.summaryText
-
     const imageUrl = api.getImageUrl(record.imageUrl)
     return {
       ...record,
       imageUrl,
-      resultText,
-      timeText: this.formatTime(record.detectionTime),
+      resultText: parsed.summaryText,
+      timeText: formatTime(record.detectionTime),
+      relativeTime: formatRelativeTime(record.detectionTime),
       statusText: record.processed === 1 ? '已处理' : '待处理',
     }
-  },
-
-  formatTime(isoStr) {
-    if (!isoStr) return ''
-    const d = new Date(isoStr)
-    const pad = n => (n < 10 ? '0' + n : '' + n)
-    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
   },
 
   onRefresh() {
@@ -237,7 +227,9 @@ Page({
 
   goTaskDetail(e) {
     const group = e.currentTarget.dataset.group
-    wx.navigateTo({ url: `/pages/task-detail/task-detail?cameraId=${group.cameraId}&cameraName=${encodeURIComponent(group.cameraName)}&location=${encodeURIComponent(group.location)}` })
+    wx.navigateTo({
+      url: `/pages/task-detail/task-detail?cameraId=${group.cameraId}&cameraName=${encodeURIComponent(group.cameraName)}&location=${encodeURIComponent(group.location)}`,
+    })
   },
 
   onScrollToLower() {

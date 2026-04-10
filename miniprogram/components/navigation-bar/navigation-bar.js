@@ -1,31 +1,32 @@
 Component({
   options: {
-    multipleSlots: true
+    multipleSlots: true,
   },
+
   properties: {
     extClass: {
       type: String,
-      value: ''
+      value: '',
     },
     title: {
       type: String,
-      value: ''
+      value: '',
     },
     background: {
       type: String,
-      value: ''
+      value: '#ffffff',
     },
     color: {
       type: String,
-      value: ''
+      value: '#1a1a1a',
     },
     back: {
       type: Boolean,
-      value: true
+      value: true,
     },
     loading: {
       type: Boolean,
-      value: false
+      value: false,
     },
     homeButton: {
       type: Boolean,
@@ -33,37 +34,59 @@ Component({
     },
     animated: {
       type: Boolean,
-      value: true
+      value: true,
     },
     show: {
       type: Boolean,
       value: true,
-      observer: '_showChange'
+      observer: '_showChange',
     },
     delta: {
       type: Number,
-      value: 1
+      value: 1,
     },
   },
+
   data: {
     displayStyle: '',
     backIconPath: '/images/icon-back.svg',
+    ios: true,
+    innerPaddingRight: '',
+    leftWidth: '',
+    safeAreaTop: '',
   },
+
   lifetimes: {
     attached() {
-      const rect = wx.getMenuButtonBoundingClientRect()
-      const platform = (wx.getDeviceInfo() || wx.getSystemInfoSync()).platform
-      const isAndroid = platform === 'android'
-      const isDevtools = platform === 'devtools'
-      const { windowWidth, safeArea: { top = 0, bottom = 0 } = {} } = wx.getWindowInfo() || wx.getSystemInfoSync()
-      this.setData({
-        ios: !isAndroid,
-        innerPaddingRight: `padding-right: ${windowWidth - rect.left}px`,
-        leftWidth: `width: ${windowWidth - rect.left}px`,
-        safeAreaTop: isDevtools || isAndroid ? `height: calc(var(--height) + ${top}px); padding-top: ${top}px` : ``
-      })
+      try {
+        const rect = wx.getMenuButtonBoundingClientRect()
+        const sysInfo = wx.getSystemInfoSync()
+        const platform = sysInfo.platform
+        const isAndroid = platform === 'android'
+        const isDevtools = platform === 'devtools'
+        const windowWidth = sysInfo.windowWidth
+        const safeArea = sysInfo.safeArea || { top: 0 }
+        const top = safeArea.top || 0
+
+        this.setData({
+          ios: !isAndroid,
+          innerPaddingRight: `padding-right: ${windowWidth - rect.left}px`,
+          leftWidth: `width: ${windowWidth - rect.left}px`,
+          safeAreaTop: isDevtools || isAndroid
+            ? `height: calc(var(--nav-height) + ${top}px); padding-top: ${top}px`
+            : '',
+        })
+      } catch (e) {
+        this.setData({
+          ios: true,
+          innerPaddingRight: '',
+          leftWidth: '',
+          safeAreaTop: '',
+        })
+      }
     },
   },
+
   methods: {
     _showChange(show) {
       const animated = this.data.animated
@@ -73,21 +96,18 @@ Component({
       } else {
         displayStyle = `display: ${show ? '' : 'none'}`
       }
-      this.setData({
-        displayStyle
-      })
+      this.setData({ displayStyle })
     },
+
     back() {
-      const data = this.data
-      if (data.delta) {
-        wx.navigateBack({
-          delta: data.delta
-        })
+      if (this.data.delta) {
+        wx.navigateBack({ delta: this.data.delta })
       }
-      this.triggerEvent('back', { delta: data.delta }, {})
+      this.triggerEvent('back', { delta: this.data.delta }, {})
     },
+
     home() {
       this.triggerEvent('home', {}, {})
-    }
-  }
+    },
+  },
 })

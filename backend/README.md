@@ -86,102 +86,102 @@ python app.py
 
 ## 环境变量
 
-| 变量                         | 默认值                         | 说明                  |
-|----------------------------|-----------------------------|---------------------|
-| `MYSQL_HOST`               | `127.0.0.1`                 | MySQL 主机地址          |
-| `MYSQL_PORT`               | `3306`                      | MySQL 端口            |
-| `MYSQL_USER`               | `root`                      | MySQL 用户名           |
-| `MYSQL_PASSWORD`           | 空                           | MySQL 密码            |
-| `MYSQL_DATABASE`           | `garbage_classification_db` | 数据库名称               |
-| `SECRET_KEY`               | -                           | Flask 密钥（生产环境必须修改）  |
-| `JWT_SECRET_KEY`           | 同 `SECRET_KEY`              | JWT 签名密钥            |
-| `JWT_ACCESS_TOKEN_EXPIRES` | `604800`                    | Token 有效期（秒，默认 7 天） |
-| `UPLOAD_FOLDER`            | `./uploads`                 | 上传文件存储目录            |
-| `SQLALCHEMY_ECHO`          | `0`                         | SQL 日志开关（1=开启）      |
+| 变量                       | 默认值                      | 说明                                 |
+| -------------------------- | --------------------------- | ------------------------------------ |
+| `MYSQL_HOST`               | `127.0.0.1`                 | MySQL 主机地址                       |
+| `MYSQL_PORT`               | `3306`                      | MySQL 端口                           |
+| `MYSQL_USER`               | `root`                      | MySQL 用户名                         |
+| `MYSQL_PASSWORD`           | 空                          | MySQL 密码                           |
+| `MYSQL_DATABASE`           | `garbage_classification_db` | 数据库名称                           |
+| `SECRET_KEY`               | -                           | Flask 密钥（生产环境必须修改）       |
+| `JWT_SECRET_KEY`           | 同 `SECRET_KEY`             | JWT 签名密钥                         |
+| `JWT_ACCESS_TOKEN_EXPIRES` | `604800`                    | Token 有效期（秒，默认 7 天）        |
+| `UPLOAD_FOLDER`            | `./uploads`                 | 上传文件存储目录                     |
+| `SQLALCHEMY_ECHO`          | `0`                         | SQL 日志开关（1=开启）               |
 | `LOG_LEVEL`                | `INFO`                      | 日志级别（DEBUG/INFO/WARNING/ERROR） |
-| `CORS_ORIGINS`             | `http://localhost:3000`     | 允许的跨域来源（Config 中配置）  |
+| `CORS_ORIGINS`             | `http://localhost:3000`     | 允许的跨域来源（Config 中配置）      |
 
 ## 接口概览
 
 ### 用户模块（/api/user）
 
-| 接口                         | 方法     | 说明       | 权限  |
-|----------------------------|--------|----------|-----|
-| `/login`                   | POST   | 用户登录     | 公开  |
-| `/register`                | POST   | 用户注册     | 公开  |
-| `/logout`                  | POST   | 退出登录     | 公开  |
-| `/profile`                 | GET    | 获取个人信息   | 需登录 |
-| `/profile`                 | PUT    | 更新个人信息   | 需登录 |
-| `/password`                | POST   | 修改密码     | 需登录 |
-| `/page`                    | GET    | 用户分页列表   | 管理员 |
-| `/<id>`                    | GET    | 获取用户详情   | 管理员 |
-| ``                         | POST   | 新增用户     | 管理员 |
-| ``                         | PUT    | 更新用户信息   | 管理员 |
-| `/<id>`                    | DELETE | 删除用户     | 管理员 |
-| `/<id>/reset-password`     | PUT    | 重置用户密码   | 管理员 |
-| `/<id>/status`             | PUT    | 更新用户状态   | 管理员 |
+| 接口                   | 方法   | 说明         | 权限   |
+| ---------------------- | ------ | ------------ | ------ |
+| `/login`               | POST   | 用户登录     | 公开   |
+| `/register`            | POST   | 用户注册     | 公开   |
+| `/logout`              | POST   | 退出登录     | 公开   |
+| `/profile`             | GET    | 获取个人信息 | 需登录 |
+| `/profile`             | PUT    | 更新个人信息 | 需登录 |
+| `/password`            | POST   | 修改密码     | 需登录 |
+| `/page`                | GET    | 用户分页列表 | 管理员 |
+| `/<id>`                | GET    | 获取用户详情 | 管理员 |
+| ``                     | POST   | 新增用户     | 管理员 |
+| ``                     | PUT    | 更新用户信息 | 管理员 |
+| `/<id>`                | DELETE | 删除用户     | 管理员 |
+| `/<id>/reset-password` | PUT    | 重置用户密码 | 管理员 |
+| `/<id>/status`         | PUT    | 更新用户状态 | 管理员 |
 
 ### 摄像头模块（/api/camera）
 
-| 接口             | 方法     | 说明      | 权限  |
-|----------------|--------|---------|-----|
+| 接口           | 方法   | 说明           | 权限   |
+| -------------- | ------ | -------------- | ------ |
 | `/page`        | GET    | 分页查询摄像头 | 需登录 |
 | `/<id>`        | GET    | 获取摄像头详情 | 需登录 |
-| ``             | POST   | 创建摄像头   | 需登录 |
-| ``             | PUT    | 更新摄像头   | 需登录 |
-| `/<id>`        | DELETE | 删除摄像头   | 需登录 |
+| ``             | POST   | 创建摄像头     | 需登录 |
+| ``             | PUT    | 更新摄像头     | 需登录 |
+| `/<id>`        | DELETE | 删除摄像头     | 需登录 |
 | `/<id>/status` | PUT    | 更新摄像头状态 | 需登录 |
 | `/map`         | GET    | 获取地图标记点 | 需登录 |
 
 ### 检测记录模块（/api/detection）
 
-| 接口                        | 方法     | 说明        | 权限  |
-|---------------------------|--------|-----------|-----|
-| `/record/page`            | GET    | 分页查询检测记录  | 需登录 |
-| `/record/<id>`            | GET    | 获取检测记录详情  | 需登录 |
-| `/record`                 | POST   | 新增检测记录    | 需登录 |
-| `/record/<id>/process`    | PUT    | 更新处理状态    | 需登录 |
-| `/record/process`         | PUT    | 处理检测记录    | 需登录 |
-| `/record/clear-all`       | DELETE | 清空检测记录    | 需登录 |
-| `/record/batch`           | DELETE | 批量删除检测记录  | 需登录 |
-| `/record/<id>`            | DELETE | 删除单条检测记录  | 需登录 |
+| 接口                   | 方法   | 说明             | 权限   |
+| ---------------------- | ------ | ---------------- | ------ |
+| `/record/page`         | GET    | 分页查询检测记录 | 需登录 |
+| `/record/<id>`         | GET    | 获取检测记录详情 | 需登录 |
+| `/record`              | POST   | 新增检测记录     | 需登录 |
+| `/record/<id>/process` | PUT    | 更新处理状态     | 需登录 |
+| `/record/process`      | PUT    | 处理检测记录     | 需登录 |
+| `/record/clear-all`    | DELETE | 清空检测记录     | 需登录 |
+| `/record/batch`        | DELETE | 批量删除检测记录 | 需登录 |
+| `/record/<id>`         | DELETE | 删除单条检测记录 | 需登录 |
 
 ### 文件模块（/api/file）
 
-| 接口                  | 方法   | 说明     | 权限  |
-|---------------------|------|--------|-----|
-| `/upload/<bucket>`  | POST | 上传文件   | 需登录 |
-| `/<bucket>/<key>`   | GET  | 获取上传文件 | 公开  |
+| 接口               | 方法 | 说明         | 权限   |
+| ------------------ | ---- | ------------ | ------ |
+| `/upload/<bucket>` | POST | 上传文件     | 需登录 |
+| `/<bucket>/<key>`  | GET  | 获取上传文件 | 公开   |
 
 ### 管理端模块（/api/admin）
 
-| 接口       | 方法  | 说明     | 权限  |
-|----------|-----|--------|-----|
-| `/stats` | GET | 获取统计数据 | 管理员 |
+| 接口     | 方法 | 说明         | 权限   |
+| -------- | ---- | ------------ | ------ |
+| `/stats` | GET  | 获取统计数据 | 管理员 |
 
 ### 通知模块（/api/notification）
 
-| 接口              | 方法     | 说明      | 权限  |
-|-----------------|--------|---------|-----|
-| `/send`         | POST   | 发送通知    | 需登录 |
-| `/page`         | GET    | 分页查询通知  | 需登录 |
-| `/unread-count` | GET    | 获取未读数量  | 需登录 |
-| `/<id>/read`    | PUT    | 标记单条已读  | 需登录 |
-| `/read-all`     | PUT    | 标记全部已读  | 需登录 |
-| `/history/clear` | DELETE | 清空发送记录  | 需登录 |
-| `/history`      | GET    | 获取发送历史  | 需登录 |
+| 接口             | 方法   | 说明         | 权限   |
+| ---------------- | ------ | ------------ | ------ |
+| `/send`          | POST   | 发送通知     | 需登录 |
+| `/page`          | GET    | 分页查询通知 | 需登录 |
+| `/unread-count`  | GET    | 获取未读数量 | 需登录 |
+| `/<id>/read`     | PUT    | 标记单条已读 | 需登录 |
+| `/read-all`      | PUT    | 标记全部已读 | 需登录 |
+| `/history/clear` | DELETE | 清空发送记录 | 需登录 |
+| `/history`       | GET    | 获取发送历史 | 需登录 |
 
 ### 健康检查
 
-| 接口         | 方法  | 说明   | 权限 |
-|------------|-----|------|----|
-| `/api/health` | GET | 健康检查 | 公开 |
+| 接口          | 方法 | 说明     | 权限 |
+| ------------- | ---- | -------- | ---- |
+| `/api/health` | GET  | 健康检查 | 公开 |
 
 ### 静态资源（/api/static）
 
-| 接口                      | 方法  | 说明      | 权限 |
-|-------------------------|-----|---------|----|
-| `/<subdir>/<filename>`  | GET | 获取上传的文件 | 公开 |
+| 接口                   | 方法 | 说明           | 权限 |
+| ---------------------- | ---- | -------------- | ---- |
+| `/<subdir>/<filename>` | GET  | 获取上传的文件 | 公开 |
 
 ## 认证机制
 
@@ -207,10 +207,10 @@ Authorization: Bearer <token>
 
 ## 与前端对接
 
-| 前端配置            | 指向地址                                          |
-|-----------------|-----------------------------------------------|
+| 前端配置        | 指向地址                                                |
+| --------------- | ------------------------------------------------------- |
 | `VITE_API_URL`  | `http://localhost:8080/api`（或开发环境用 `/api` 代理） |
-| `VITE_FILE_URL` | `http://localhost:8080/api`                   |
+| `VITE_FILE_URL` | `http://localhost:8080/api`                             |
 
 ### 开发环境代理
 

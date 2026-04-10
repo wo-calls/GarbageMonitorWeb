@@ -1,25 +1,19 @@
 const api = require('../../utils/api')
+const { formatDateTime } = require('../../utils/format')
+const { IMAGE } = require('../../utils/constants')
 const app = getApp()
-
-function formatDateTime(str) {
-  if (!str || str === '-') return '-'
-  const s = String(str).trim()
-  const d = new Date(s.includes('T') ? s : s.replace(/-/g, '/'))
-  if (Number.isNaN(d.getTime())) return s
-  const pad = (n) => (n < 10 ? '0' + n : '' + n)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 Page({
   data: {
     userInfo: null,
     loading: true,
+    refreshing: false,
     stats: {
       total: 0,
       pending: 0,
       done: 0,
     },
-    avatarPath: '/images/icon-profile-active.svg',
+    avatarPath: IMAGE.iconProfileActive,
   },
 
   onLoad() {
@@ -32,6 +26,12 @@ Page({
   onShow() {
     this.loadProfile()
     this.loadStats()
+  },
+
+  onRefresh() {
+    this.setData({ refreshing: true })
+    Promise.all([this.loadProfile(), this.loadStats()])
+      .finally(() => this.setData({ refreshing: false }))
   },
 
   async loadProfile() {
@@ -58,24 +58,35 @@ Page({
           displayCreateTime: '—',
         },
       })
+      wx.showToast({ title: err.message || '加载失败', icon: 'none' })
     }
   },
 
   async loadStats() {
     try {
-      const [allRes, pendingRes, doneRes] = await Promise.all([
-        api.get('/detection/record/page', { current: 1, size: 1 }),
-        api.get('/detection/record/page', { current: 1, size: 1, processed: 0 }),
-        api.get('/detection/record/page', { current: 1, size: 1, processed: 1 }),
-      ])
+      const res = await api.get('/detection/record/page', {
+        current: 1,
+        size: 1,
+        notifiedOnly: true,
+      })
+      const total = res.data.total || 0
+
+      const pendingRes = await api.get('/detection/record/page', {
+        current: 1,
+        size: 1,
+        processed: 0,
+        notifiedOnly: true,
+      })
+      const pending = pendingRes.data.total || 0
+
       this.setData({
         stats: {
-          total: allRes.data.total || 0,
-          pending: pendingRes.data.total || 0,
-          done: doneRes.data.total || 0,
-        }
+          total,
+          pending,
+          done: total - pending,
+        },
       })
-    } catch (err) {}
+    } catch (err) { /* stats are non-critical */ }
   },
 
   handleLogout() {
@@ -87,11 +98,11 @@ Page({
         if (res.confirm) {
           app.logout()
         }
-      }
+      },
     })
   },
 
   goChangePassword() {
     wx.showToast({ title: '功能开发中', icon: 'none' })
-  }
+  },
 })

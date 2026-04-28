@@ -2,14 +2,14 @@
 
 ## 概述
 
-本项目是一个完整的垃圾分类智能监控系统，包含前端应用、业务后端、算法服务、微信小程序和模型训练五个核心模块。
+本项目是一个完整的垃圾分类智能监控系统，包含前端应用、业务后端、算法服务、uni-app 移动端和模型训练五个核心模块。
 
 | 模块 | 技术栈 | 说明 |
 | ------ | ------ | ------ |
 | `frontend` | Vue 3 + TypeScript + Vite | 前端应用（监控管理、实时监控、可视化大屏） |
 | `backend` | Flask + SQLAlchemy + MySQL | 业务后端（用户认证、设备管理、检测记录） |
 | `algo-service` | Flask + WebSocket + YOLO | 算法服务（垃圾分类、实时推流、统计分析） |
-| `miniprogram` | 微信小程序原生框架 | 移动端（清扫任务、检测记录处理） |
+| `uni-app` | uni-app + Vue3 | 移动端（清扫任务、检测记录处理） |
 | `model-training` | YOLO + PyTorch | 模型训练（垃圾分类模型训练） |
 
 ## 目录结构
@@ -19,7 +19,7 @@ garbage-classification-monitoring-web/
   frontend/           # 前端应用
   backend/            # 业务后端
   algo-service/       # 算法服务
-  miniprogram/        # 微信小程序
+  uni-app/            # uni-app 移动端
   model-training/     # 模型训练
   database.sql        # 数据库结构与示例数据
   README.md           # 项目说明
@@ -32,6 +32,7 @@ garbage-classification-monitoring-web/
 | Node.js | 18+ |
 | Python | 3.10+ |
 | MySQL | 8.0+ |
+| HBuilderX | 5.0+ |
 
 ## 快速开始
 
@@ -89,11 +90,11 @@ npm install
 npm run dev
 ```
 
-### 7) 启动微信小程序（可选）
+### 7) 启动 uni-app 移动端
 
-1. 打开微信开发者工具
-2. 导入 `miniprogram/` 目录
-3. 修改 `miniprogram/utils/config.js` 中的 `baseUrl` 指向后端地址
+1. 打开 HBuilderX
+2. 文件 → 打开目录 → 选择 `uni-app/` 文件夹
+3. 点击工具栏「运行」→ 选择「运行到内置浏览器」
 
 ## 服务地址
 
@@ -102,7 +103,7 @@ npm run dev
 | 前端应用 | `http://localhost:3000` | Vue 3 前端页面 |
 | 业务后端 | `http://localhost:8080` | Flask API 服务 |
 | 算法服务 | `http://localhost:5000` | YOLO 推理 + WebSocket |
-| 微信小程序 | 微信开发者工具 | 清扫任务处理 |
+| uni-app | HBuilderX 内置浏览器 | 清扫任务处理 |
 
 ## 环境变量
 
@@ -165,7 +166,7 @@ npm run dev
 - WebSocket 实时推流
 - 模拟摄像头支持
 
-### 微信小程序（miniprogram）
+### uni-app 移动端（uni-app）
 
 - 登录注册与身份认证
 - 清扫任务列表与详情
@@ -185,12 +186,12 @@ npm run dev
 - **顶栏显示算法服务异常**：确认 `algo-service` 已启动并监听 `5000` 端口
 - **上传/图片访问失败**：确认 `backend` 的 `UPLOAD_FOLDER` 可写，并已暴露 `/api/file` 与 `/api/static`
 - **WebSocket 连接失败**：确认 `VITE_ALGO_WS_URL` 配置正确，算法服务已启动
-- **小程序网络请求失败**：开发环境需关闭域名校验，生产环境需配置 HTTPS 域名
+- **uni-app 网络请求失败**：确认 `utils/config.js` 中的 `baseUrl` 指向正确的后端地址
 
 ## 相关文档
 
 - [backend/README.md](backend/README.md) - 后端服务详细说明
 - [frontend/README.md](frontend/README.md) - 前端应用详细说明
 - [algo-service/README.md](algo-service/README.md) - 算法服务详细说明
-- [miniprogram/README.md](miniprogram/README.md) - 微信小程序详细说明
+- [uni-app/README.md](uni-app/README.md) - uni-app 移动端详细说明
 - [model-training/README.md](model-training/README.md) - 模型训练详细说明

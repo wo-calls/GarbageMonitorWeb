@@ -121,7 +121,6 @@ import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { updateUser, updateProfile } from '@/api/user'
 import { fileRequest } from '@/api/file_request'
-import type { UpdateUserParams } from '@/types/user'
 import { User, Iphone, Message, Key } from '@element-plus/icons-vue'
 
 const userStore = useUserStore()

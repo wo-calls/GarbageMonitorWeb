@@ -33,3 +33,13 @@ export const formatRole = (role: number) => {
   const roles = ['普通用户', '管理员']
   return roles[role] || '未知'
 }
+
+// 格式化设备状态
+export const formatDeviceStatus = (status: number): string => {
+  const statusMap: Record<number, string> = {
+    0: '离线',
+    1: '在线',
+    2: '故障'
+  }
+  return statusMap[status] || '未知'
+}

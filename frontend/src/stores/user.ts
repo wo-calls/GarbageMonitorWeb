@@ -91,34 +91,12 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  // 判断是否登录
   const isLoggedIn = () => {
-    try {
-      const storedUserInfo = localStorage.getItem('userInfo')
-      if (!storedUserInfo) return false
-      
-      const data = JSON.parse(storedUserInfo)
-      return !!(data.token && data.userInfo)
-    } catch (error) {
-      console.error('解析用户信息失败:', error)
-      localStorage.removeItem('userInfo')
-      return false
-    }
+    return !!(token.value && userInfo.value)
   }
 
-  // 判断是否是管理员
   const isAdmin = () => {
-    try {
-      const storedUserInfo = localStorage.getItem('userInfo')
-      if (!storedUserInfo) return false
-      
-      const data = JSON.parse(storedUserInfo)
-      return data.userInfo?.role === 1
-    } catch (error) {
-      console.error('解析用户信息失败:', error)
-      localStorage.removeItem('userInfo')
-      return false
-    }
+    return userInfo.value?.role === 1
   }
 
   // 修改密码

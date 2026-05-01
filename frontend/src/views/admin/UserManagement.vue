@@ -310,6 +310,7 @@ import {
   resetPassword,
   updateUserStatus
 } from '@/api/user'
+import { useLoadingDelay } from '@/composables/useLoadingDelay'
 
 // 搜索表单
 const searchForm = ref({
@@ -332,10 +333,7 @@ const statusOptions = [
 
 // 表格数据
 const tableData = ref<UserInfo[]>([])
-const loading = ref(false)
-// 延迟显示 loading，避免快速请求时页面闪烁（仅当请求超过 300ms 才显示遮罩）
-const loadingDelayTimer = ref<ReturnType<typeof setTimeout> | null>(null)
-const showLoadingMask = ref(false)
+const { loading, showLoadingMask, startLoading, stopLoading } = useLoadingDelay()
 // 状态开关 loading（按用户 id）
 const statusLoading = ref<Record<number, boolean>>({})
 
@@ -405,18 +403,8 @@ const handleSelectionChange = (rows: UserInfo[]) => {
 
 // 加载数据
 const loadData = async () => {
-  if (loadingDelayTimer.value) {
-    clearTimeout(loadingDelayTimer.value)
-    loadingDelayTimer.value = null
-  }
+  startLoading()
   try {
-    loading.value = true
-    showLoadingMask.value = false
-    loadingDelayTimer.value = setTimeout(() => {
-      loadingDelayTimer.value = null
-      showLoadingMask.value = true
-    }, 300)
-
     const { createTimeRange, ...rest } = searchForm.value
     const params: import('@/types/user').UserQueryParams = {
       current: pagination.value.current,
@@ -435,12 +423,7 @@ const loadData = async () => {
     console.error('加载数据失败:', error)
     ElMessage.error('加载数据失败')
   } finally {
-    if (loadingDelayTimer.value) {
-      clearTimeout(loadingDelayTimer.value)
-      loadingDelayTimer.value = null
-    }
-    loading.value = false
-    showLoadingMask.value = false
+    stopLoading()
   }
 }
 

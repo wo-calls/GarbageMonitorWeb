@@ -142,127 +142,11 @@
         </div>
       </el-header>
 
-      <!-- 短信通知设置（顶栏铃铛，与监控设备表单弹窗同款样式） -->
-      <el-dialog
-        v-model="smsRecipientDialogVisible"
-        width="520px"
-        align-center
-        class="user-form-dialog sms-recipient-dialog"
-        destroy-on-close
-        show-close
-        @closed="onSmsRecipientDialogClosed"
-      >
-        <template #header>
-          <div class="user-modal-header">短信通知设置</div>
-        </template>
-        <div class="user-modal-body is-form">
-          <el-form label-position="top" class="sms-recipient-dialog__form">
-            <el-form-item label="启用短信通知">
-              <el-switch
-                v-model="smsNotification.enabled"
-                active-text="开"
-                inactive-text="关"
-                inline-prompt
-              />
-            </el-form-item>
-            <el-form-item v-if="smsNotification.enabled" label="通知接收人" class="sms-recipient-dialog__item-recipients">
-              <div class="sms-recipient-panel" ref="smsRecipientPanelRef">
-                <el-select
-                  v-model="recipientIds"
-                  multiple
-                  filterable
-                  placeholder="选择接收人（可多选）"
-                  class="sms-user-select-multi"
-                  :loading="loadingUsers"
-                  no-data-text="无匹配用户，请调整筛选条件或清空搜索"
-                  @change="onRecipientChange"
-                >
-                  <el-option
-                    v-for="user in filteredSystemUsers"
-                    :key="user.id"
-                    :label="formatUserLabel(user)"
-                    :value="user.id"
-                  />
-                </el-select>
-              </div>
-            </el-form-item>
-            <div
-              v-if="smsNotification.enabled && smsNotification.recipients.length === 0"
-              class="sms-form__hint sms-recipient-dialog__hint"
-            >
-              <el-icon><WarningFilled /></el-icon>
-              未选择接收人时，监控页不会发送任何通知。
-            </div>
-          </el-form>
-        </div>
-        <template #footer>
-          <div class="user-modal-footer sms-recipient-dialog__footer">
-            <div class="sms-recipient-dialog__footer-actions">
-              <el-button @click="smsRecipientDialogVisible = false">取消</el-button>
-              <el-button type="primary" :loading="smsPanelSaving" @click="handleSmsPanelSave">
-                保存设置
-              </el-button>
-            </div>
-          </div>
-        </template>
-      </el-dialog>
+      <!-- 短信通知设置弹窗 -->
+      <SmsRecipientDialog ref="smsDialogRef" v-model="smsRecipientDialogVisible" />
 
-      <!-- 修改密码弹窗（与 user-form-dialog 同款样式） -->
-      <el-dialog
-        v-model="passwordDialogVisible"
-        class="user-form-dialog"
-        width="420px"
-        align-center
-        destroy-on-close
-        @close="resetPasswordForm"
-      >
-        <template #header>
-          <div class="user-modal-header">修改密码</div>
-        </template>
-        <div class="user-modal-body is-form">
-          <el-form
-            ref="passwordFormRef"
-            :model="passwordForm"
-            :rules="passwordRules"
-            label-width="80px"
-            label-position="right"
-            status-icon
-          >
-            <el-form-item label="旧密码" prop="oldPassword">
-              <el-input
-                v-model="passwordForm.oldPassword"
-                type="password"
-                show-password
-                placeholder="请输入旧密码"
-              />
-            </el-form-item>
-            <el-form-item label="新密码" prop="newPassword">
-              <el-input
-                v-model="passwordForm.newPassword"
-                type="password"
-                show-password
-                placeholder="请输入新密码"
-              />
-            </el-form-item>
-            <el-form-item label="确认密码" prop="confirmPassword">
-              <el-input
-                v-model="passwordForm.confirmPassword"
-                type="password"
-                show-password
-                placeholder="请确认新密码"
-              />
-            </el-form-item>
-          </el-form>
-        </div>
-        <template #footer>
-          <div class="user-modal-footer">
-            <el-button @click="passwordDialogVisible = false">取消</el-button>
-            <el-button type="primary" :loading="passwordLoading" @click="handleChangePassword">
-              保存
-            </el-button>
-          </div>
-        </template>
-      </el-dialog>
+      <!-- 修改密码弹窗 -->
+      <ChangePasswordDialog v-model="passwordDialogVisible" />
 
       <!-- 内容区 -->
       <el-main class="main">
@@ -277,12 +161,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { useSmsRecipientPanel } from '@/composables/useSmsRecipientPanel'
-import { ElMessage } from 'element-plus'
-import type { FormInstance, FormItemRule } from 'element-plus'
 import {
   Monitor,
   User,
@@ -298,10 +179,10 @@ import {
   Bell,
   Lock,
   SwitchButton,
-  Search,
-  WarningFilled,
 } from '@element-plus/icons-vue'
 import AlgoHealthCheck from './AlgoHealthCheck.vue'
+import ChangePasswordDialog from './ChangePasswordDialog.vue'
+import SmsRecipientDialog from './SmsRecipientDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -320,57 +201,19 @@ const isAdmin = computed(() => userStore.isAdmin())
 const isCollapse = ref(false)
 
 const smsRecipientDialogVisible = ref(false)
-const smsPanelSaving = ref(false)
-
-const {
-  smsNotification,
-  systemUsers,
-  userSearchKeyword,
-  loadingUsers,
-  recipientIds,
-  filteredSystemUsers,
-  formatUserLabel,
-  fetchSystemUsers,
-  onRecipientChange,
-  resetSearch,
-  persistSettings,
-} = useSmsRecipientPanel()
-
-/** 顶栏角标：本地会话中的发送记录条数 */
-const notificationCount = computed(() => smsNotification.value.history.length)
-
-watch(smsRecipientDialogVisible, (open) => {
-  if (open) {
-    resetSearch()
-    fetchSystemUsers()
-  }
-})
+const smsDialogRef = ref<InstanceType<typeof SmsRecipientDialog>>()
+const notificationCount = computed(() => smsDialogRef.value?.notificationCount ?? 0)
 
 const openSmsRecipientDialog = () => {
   smsRecipientDialogVisible.value = true
 }
 
-const onSmsRecipientDialogClosed = () => {
-  resetSearch()
-}
-
-const handleSmsPanelSave = () => {
-  smsPanelSaving.value = true
-  try {
-    persistSettings()
-    ElMessage.success('设置已保存到本地浏览器')
-    smsRecipientDialogVisible.value = false
-  } finally {
-    smsPanelSaving.value = false
-  }
-}
-
-// 切换侧边栏折叠状态
 const toggleCollapse = () => {
   isCollapse.value = !isCollapse.value
 }
 
-// 处理下拉菜单命令
+const passwordDialogVisible = ref(false)
+
 const handleCommand = (command: string) => {
   switch (command) {
     case 'profile':
@@ -382,63 +225,6 @@ const handleCommand = (command: string) => {
     case 'logout':
       userStore.logout()
       break
-  }
-}
-
-// ---------- 修改密码弹窗（顶栏下拉「修改密码」打开） ----------
-const passwordDialogVisible = ref(false)
-const passwordForm = ref({
-  oldPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-})
-const validatePass2 = (_rule: unknown, value: string, callback: (err?: Error) => void) => {
-  if (value === '') {
-    callback(new Error('请再次输入密码'))
-  } else if (value !== passwordForm.value.newPassword) {
-    callback(new Error('两次输入密码不一致!'))
-  } else {
-    callback()
-  }
-}
-const passwordRules: Record<string, FormItemRule[]> = {
-  oldPassword: [
-    { required: true, message: '请输入旧密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度应在6-20个字符之间', trigger: 'blur' }
-  ],
-  newPassword: [
-    { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度应在6-20个字符之间', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
-    { validator: validatePass2, trigger: 'blur' }
-  ]
-}
-const passwordLoading = ref(false)
-const passwordFormRef = ref<FormInstance>()
-
-const resetPasswordForm = () => {
-  passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
-}
-
-const handleChangePassword = async () => {
-  if (!passwordFormRef.value) return
-  try {
-    await passwordFormRef.value.validate()
-    passwordLoading.value = true
-    await userStore.changePassword({
-      id: userInfo.value?.id as number,
-      oldPassword: passwordForm.value.oldPassword,
-      newPassword: passwordForm.value.newPassword
-    })
-    ElMessage.success('密码修改成功')
-    passwordDialogVisible.value = false
-    resetPasswordForm()
-  } catch (error) {
-    console.error('修改密码失败:', error)
-  } finally {
-    passwordLoading.value = false
   }
 }
 
@@ -454,7 +240,7 @@ html, body {
   overflow: hidden;
 }
 
-/* 修改密码弹窗：与用户管理 user-form-dialog 同款样式 */
+/* 弹窗通用样式 */
 .user-form-dialog.el-dialog {
   .el-dialog__header {
     padding: 0 !important;
@@ -503,76 +289,6 @@ html, body {
   gap: 12px;
   padding: 14px 32px 16px 24px;
   background: #fff;
-}
-
-/* 顶栏：短信通知设置弹窗（header/body/footer 无边框，由 user-form-dialog 统一去掉） */
-.sms-recipient-dialog__form .el-form-item {
-  margin-bottom: 16px;
-}
-.sms-recipient-dialog__item-recipients .el-form-item__content {
-  line-height: normal;
-}
-.sms-recipient-panel {
-  width: 100%;
-  padding: 12px 14px 12px;
-  border-radius: 10px;
-  background: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color-lighter);
-}
-.sms-user-search {
-  width: 100%;
-}
-.sms-user-search .el-input__wrapper {
-  border-radius: 8px;
-}
-.sms-user-search__icon {
-  color: var(--el-text-color-placeholder);
-  font-size: 16px;
-}
-.sms-recipient-meta {
-  display: flex;
-  align-items: center;
-  min-height: 22px;
-  margin: 8px 0 10px;
-}
-.sms-recipient-meta__text {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  line-height: 1.4;
-}
-.sms-recipient-meta__text strong {
-  color: var(--el-color-primary);
-  font-weight: 600;
-}
-.sms-user-select-multi {
-  width: 100%;
-}
-.sms-user-select-multi .el-select__wrapper {
-  border-radius: 8px;
-}
-.sms-recipient-dialog__hint.sms-form__hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--el-color-warning-dark-2);
-  background: var(--el-color-warning-light-9);
-  border-radius: 8px;
-}
-.sms-recipient-dialog__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.sms-recipient-dialog__footer-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
 }
 
 </style>

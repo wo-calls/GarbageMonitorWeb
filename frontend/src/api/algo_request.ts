@@ -1,20 +1,18 @@
 import axios from 'axios'
 import type { AxiosInstance, AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
+import { useUserStore } from '@/stores/user'
 
-// 创建axios实例
 const service: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_ALGO_URL,
-  timeout: 60000 // 60秒超时
+  timeout: 60000
 })
 
-// 请求拦截器
 service.interceptors.request.use(
   (config) => {
-    // 从localStorage获取token
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    const userStore = useUserStore()
+    if (userStore.token && config.headers) {
+      config.headers.Authorization = `Bearer ${userStore.token}`
     }
     return config
   },
@@ -23,7 +21,6 @@ service.interceptors.request.use(
   }
 )
 
-// 响应拦截器
 service.interceptors.response.use(
   (response) => {
     const { code, msg, data } = response.data || {}
@@ -45,7 +42,6 @@ service.interceptors.response.use(
   }
 )
 
-// 封装请求方法
 const algoRequest = {
   get<T = any>(url: string, config?: AxiosRequestConfig): Promise<T> {
     return service.get(url, config)

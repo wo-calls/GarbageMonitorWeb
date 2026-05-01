@@ -12,6 +12,7 @@ export interface Camera {
   status: number
   longitude?: number
   latitude?: number
+  streaming?: boolean
   createTime: string
   updateTime: string
 }

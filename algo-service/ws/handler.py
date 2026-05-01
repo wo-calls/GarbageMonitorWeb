@@ -93,9 +93,12 @@ def _handle_start_stream(ws, data, owned_camera_ids):
             or ''
         ).strip() or None
 
+        playback_speed = float(data.get('playbackSpeed', 1.0)) or 1.0
+        detection_interval = float(data.get('detectionInterval', 5.0)) or 5.0
+
         def _run():
             try:
-                run_simulator_loop(ws, camera_id, lambda: stop_ref[0], video_path_override=video_path)
+                run_simulator_loop(ws, camera_id, lambda: stop_ref[0], video_path_override=video_path, playback_speed=playback_speed, detection_interval=detection_interval)
             finally:
                 _active_simulators.pop(camera_id, None)
 

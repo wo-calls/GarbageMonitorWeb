@@ -547,7 +547,7 @@ function countCategoriesFromRecords(records: DetectionRecord[]): Record<string, 
     } catch (_) {
       // 兼容旧格式：detectionResult 可能为纯中文类别名
       const fallback = getCategoryByClassName(record.detectionResult) || '其他垃圾'
-      const key = CATEGORY_ORDER.includes(fallback) ? fallback : '其他垃圾'
+      const key = (CATEGORY_ORDER as readonly string[]).includes(fallback) ? fallback : '其他垃圾'
       countByCategory[key] = (countByCategory[key] ?? 0) + 1
     }
   })
@@ -736,7 +736,7 @@ const initGarbageCategoryChart = (
 
   garbageCategoryChart.off('click')
   if (hasData) {
-    garbageCategoryChart.on('click', (params: { name?: string; value?: number }) => {
+    garbageCategoryChart.on('click', (params: any) => {
       const name = params.name as string
       if (!name || !(CATEGORY_ORDER as readonly string[]).includes(name)) return
       const v = typeof params.value === 'number' ? params.value : 0

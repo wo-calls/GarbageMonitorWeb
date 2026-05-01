@@ -1,10 +1,34 @@
 <template>
   <div class="map-monitor">
     <div class="map-header">
-      <h2>地图监控</h2>
+      <div class="header-title-section">
+        <div class="title-icon">
+          <el-icon :size="28"><MapLocation /></el-icon>
+        </div>
+        <div class="title-text">
+          <h2>地图监控</h2>
+          <span class="title-sub">实时可视化监控平台</span>
+        </div>
+      </div>
       <div class="map-stats">
-        <el-statistic title="摄像头总数" :value="cameraData.length" />
-        <el-statistic title="检测总数" :value="totalDetections" />
+        <div class="stat-card stat-card--camera">
+          <div class="stat-icon">
+            <el-icon :size="20"><VideoCamera /></el-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ cameraData.length }}</span>
+            <span class="stat-label">摄像头总数</span>
+          </div>
+        </div>
+        <div class="stat-card stat-card--detection">
+          <div class="stat-icon">
+            <el-icon :size="20"><View /></el-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ totalDetections }}</span>
+            <span class="stat-label">检测总数</span>
+          </div>
+        </div>
       </div>
     </div>
     
@@ -117,7 +141,7 @@
 import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Close, InfoFilled, LocationInformation } from '@element-plus/icons-vue'
+import { Close, InfoFilled, LocationInformation, MapLocation, VideoCamera, View } from '@element-plus/icons-vue'
 import { getCameraList } from '@/api/camera'
 import { pageDetectionRecords } from '@/api/detection'
 import type { Camera } from '@/types/camera'
@@ -618,23 +642,133 @@ onUnmounted(() => {
   flex-direction: column;
 }
 
-/* 与监控页 monitor-toolbar-panel 一致的卡片样式 */
+/* 浅色清新风头部 */
 .map-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  border: 1px solid #e4e7ed;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  padding: 20px 28px;
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 50%, #f1f5f9 100%);
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 4px 12px rgba(0, 0, 0, 0.03);
   margin-bottom: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.map-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #60a5fa 0%, #34d399 50%, #fbbf24 100%);
+  border-radius: 12px 12px 0 0;
+}
+
+.header-title-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.title-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+  border: 1px solid #bfdbfe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3b82f6;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.12);
+}
+
+.title-text h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: 0.5px;
+}
+
+.title-sub {
+  font-size: 12px;
+  color: #94a3b8;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
 .map-stats {
   display: flex;
-  gap: 20px;
+  gap: 16px;
   align-items: center;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  transition: all 0.3s ease;
+  min-width: 140px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card--camera .stat-icon {
+  color: #3b82f6;
+  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+  border: 1px solid #bfdbfe;
+}
+
+.stat-card--detection .stat-icon {
+  color: #f59e0b;
+  background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
+  border: 1px solid #fde68a;
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
 }
 
 

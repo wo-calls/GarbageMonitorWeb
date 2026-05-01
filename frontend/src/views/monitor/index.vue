@@ -28,19 +28,25 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="24" :md="12" :lg="5">
-              <el-form-item label="设备类型">
-                <el-select v-model="addCameraFilterType" placeholder="请选择" clearable class="search-select filter-select type-select">
-                  <el-option label="模拟" value="simulated" />
-                  <el-option label="真实" value="real" />
+              <el-form-item label="检测间隔">
+                <el-select v-model="detectionInterval" placeholder="请选择" class="search-select filter-select interval-select" @change="onStreamParamChange">
+                  <el-option label="1秒" :value="1" />
+                  <el-option label="3秒" :value="3" />
+                  <el-option label="5秒" :value="5" />
+                  <el-option label="10秒" :value="10" />
+                  <el-option label="30秒" :value="30" />
+                  <el-option label="1分钟" :value="60" />
+                  <el-option label="5分钟" :value="300" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="24" :md="12" :lg="5">
-              <el-form-item label="设备状态">
-                <el-select v-model="addCameraFilterStatus" placeholder="请选择" clearable class="search-select filter-select status-select">
-                  <el-option label="在线" :value="1" />
-                  <el-option label="离线" :value="0" />
-                  <el-option label="故障" :value="2" />
+              <el-form-item label="播放速度">
+                <el-select v-model="playbackSpeed" placeholder="请选择" class="search-select filter-select speed-select" @change="onStreamParamChange">
+                  <el-option label="0.5x" :value="0.5" />
+                  <el-option label="1.0x (原速)" :value="1.0" />
+                  <el-option label="1.5x" :value="1.5" />
+                  <el-option label="2.0x" :value="2.0" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -127,9 +133,21 @@
           
           <template v-if="activeCamera">
             <div class="detection-text-list" v-loading="loadingRecentDetections">
+              <!-- 保存检测记录状态提示（最多显示3条） -->
+              <div
+                v-for="status in recordSaveStatusList.filter(s => s.cameraId === activeCamera?.id)"
+                :key="status.recordId"
+                class="detection-text-item detection-text-item--saved"
+              >
+                <span class="detection-time">{{ status.time }}</span>
+                <span class="detection-desc">
+                  <el-tag type="success" size="small">已保存记录</el-tag>
+                  <span class="record-id">#{{ status.recordId }}</span>
+                </span>
+              </div>
               <!-- 实时检测结果列表（随视频检测逐条追加） -->
               <div
-                v-for="(item, index) in liveDetectionList.filter(i => i.cameraId === activeCamera.id)"
+                v-for="(item, index) in liveDetectionList.filter(i => i.cameraId === activeCamera?.id)"
                 :key="item.id"
                 :class="['detection-text-item', index === 0 ? 'detection-text-item--live' : '']"
               >
@@ -147,7 +165,7 @@
                   <span class="detection-desc">{{ getDetectionText(detection) }}</span>
                 </div>
               </template>
-              <template v-else-if="liveDetectionList.filter(i => i.cameraId === activeCamera.id).length === 0">
+              <template v-else-if="liveDetectionList.filter(i => i.cameraId === activeCamera?.id).length === 0 && recordSaveStatusList.filter(s => s.cameraId === activeCamera?.id).length === 0">
                 <div class="empty-state">
                   <el-empty 
                     description="暂无检测记录"
@@ -284,6 +302,7 @@ import VideoPlayer from '@/components/VideoPlayer/index.vue'
 import { pageDetectionRecords, type DetectionRecord, type DetectionRecordQueryParams } from '@/api/detection'
 import { sendNotification } from '@/api/notification'
 import { getDisplayCategory } from '@/utils/garbageCategory'
+import { formatDeviceStatus } from '@/utils/format'
 import { 
   Monitor, RefreshRight, VideoCameraFilled, Select, Document,
   PictureFilled, Warning, Picture as PictureIcon, Close, Delete, Message,
@@ -301,25 +320,14 @@ const cameras = ref<Camera[]>([])
 const displayCameras = ref<Camera[]>([])
 // 头部「添加摄像头」下拉选中的 id（选择后即加入画面并清空）
 const cameraSelectId = ref<number | null>(null)
-// 添加摄像头筛选：类型（全部/模拟/真实）
-const addCameraFilterType = ref<'all' | 'simulated' | 'real' | null>(null)
-// 添加摄像头筛选：状态（全部/在线0/离线1/故障2）
-const addCameraFilterStatus = ref<'all' | number | null>(null)
+// 检测间隔（秒），默认5秒
+const detectionInterval = ref<number>(5)
+// 视频播放速度倍率，1.0 表示原始速度
+const playbackSpeed = ref<number>(1.0)
 
-// 根据类型、状态筛选后的摄像头列表（用于添加摄像头下拉）
+// 摄像头列表（用于添加摄像头下拉）
 const filteredCamerasForAdd = computed(() => {
-  let list = cameras.value
-  const type = addCameraFilterType.value
-  const status = addCameraFilterStatus.value
-  if (type === 'simulated') {
-    list = list.filter(c => !!c.isSimulated)
-  } else if (type === 'real') {
-    list = list.filter(c => !c.isSimulated)
-  }
-  if (status !== 'all' && status !== undefined && status !== null) {
-    list = list.filter(c => c.status === status)
-  }
-  return list
+  return cameras.value
 })
 
 // 当前选中的摄像头
@@ -339,6 +347,9 @@ const loadingRecentDetections = ref(false)
 // 当前选中摄像头的实时检测结果列表（随视频检测追加，最新在顶部）
 const liveDetectionList = ref<{ id: string; cameraId: number; result: { has_garbage?: boolean; detections?: any[]; timestamp?: string }; time: string }[]>([])
 const LIVE_DETECTION_LIST_MAX = 50
+// 保存检测记录的状态列表（用于右侧面板显示，最多保留3条）
+const recordSaveStatusList = ref<{ cameraId: number; saved: boolean; recordId: number; time: string }[]>([])
+const RECORD_SAVE_STATUS_MAX = 3
 // 是否正在批量检测状态（用于避免检测状态下每个摄像头弹窗）
 const isCheckingAllStatus = ref(false)
 
@@ -353,12 +364,6 @@ const messageDebounce = ref({
   lastMessageTime: 0,
   messageDebounceInterval: 3000 // 同类消息在3秒内不重复显示
 })
-
-// 格式化设备状态
-const formatDeviceStatus = (status: number): string => {
-  const statusTexts = ['离线', '在线', '故障']
-  return statusTexts[status] || '未知'
-}
 
 // 格式化处理时间
 const formatProcessTime = (time?: number): string => {
@@ -530,8 +535,8 @@ const handleWebSocketMessage = (message: WebSocketMessage) => {
           sms_enabled: smsNotification.value.enabled
         })
         
-        if (data.has_garbage && data.should_save && data.detections?.length > 0 && smsNotification.value.enabled) {
-          const detectionDescription = data.detections
+        if (data.has_garbage && data.should_save && (data.detections?.length ?? 0) > 0 && smsNotification.value.enabled) {
+          const detectionDescription = (data.detections ?? [])
             .map((detection: any) => detection.class_zh || detection.class)
             .filter((type: string, index: number, arr: string[]) => arr.indexOf(type) === index)
             .join(', ')
@@ -618,6 +623,19 @@ const pendingNotification = ref<{ cameraId: number; analysis: string } | null>(n
 
 // VideoPlayer 保存检测记录后回调，携带 recordId
 const onRecordSaved = (payload: { cameraId: number; recordId: number }) => {
+  // 更新保存状态到右侧面板显示（最多保留3条）
+  const now = new Date()
+  const timeStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+  recordSaveStatusList.value.unshift({
+    cameraId: payload.cameraId,
+    saved: true,
+    recordId: payload.recordId,
+    time: timeStr
+  })
+  if (recordSaveStatusList.value.length > RECORD_SAVE_STATUS_MAX) {
+    recordSaveStatusList.value = recordSaveStatusList.value.slice(0, RECORD_SAVE_STATUS_MAX)
+  }
+
   const pending = pendingNotification.value
   if (!pending || pending.cameraId !== payload.cameraId) return
   pendingNotification.value = null
@@ -766,34 +784,38 @@ const onCameraSelectChange = (id: number | null) => {
   if (camera) handleCameraSelect(camera)
 }
 
+// 播放参数变化时，重启当前模拟摄像头流以应用新参数
+const onStreamParamChange = () => {
+  const simulatedCamera = displayCameras.value.find(c => c.isSimulated)
+  if (simulatedCamera) {
+    wsClient.send({ type: 'stop_stream', data: { cameraId: simulatedCamera.id } })
+    setTimeout(() => startStream(simulatedCamera), 400)
+  }
+}
+
 // 启动摄像头流
 const startStream = (camera: Camera) => {
+  const payload = {
+    type: 'start_stream' as const,
+    data: {
+      cameraId: camera.id,
+      rtspUrl: camera.rtspUrl,
+      isSimulated: !!camera.isSimulated,
+      simulatedVideoPath: camera.simulatedVideoPath || undefined,
+      detectionInterval: detectionInterval.value,
+      playbackSpeed: playbackSpeed.value
+    }
+  }
   if (!wsClient.isConnected()) {
     checkWebSocketConnection().then(() => {
       if (wsClient.isConnected()) {
-        wsClient.send({
-          type: 'start_stream',
-          data: {
-            cameraId: camera.id,
-            rtspUrl: camera.rtspUrl,
-            isSimulated: !!camera.isSimulated,
-            simulatedVideoPath: camera.simulatedVideoPath || undefined
-          }
-        })
+        wsClient.send(payload)
       } else {
         ElMessage.error(`无法连接到服务器，摄像头流启动失败`)
       }
     })
   } else {
-    wsClient.send({
-      type: 'start_stream',
-      data: {
-        cameraId: camera.id,
-        rtspUrl: camera.rtspUrl,
-        isSimulated: !!camera.isSimulated,
-        simulatedVideoPath: camera.simulatedVideoPath || undefined
-      }
-    })
+    wsClient.send(payload)
   }
 }
 
@@ -1311,6 +1333,21 @@ const sendOfflineAlert = async (camera: Camera) => {
         margin-right: -8px;
         padding-right: 8px;
         border-radius: 4px;
+      }
+
+      &.detection-text-item--saved {
+        background: linear-gradient(90deg, rgba(103, 194, 58, 0.08) 0%, transparent 100%);
+        padding-left: 8px;
+        margin-left: -8px;
+        margin-right: -8px;
+        padding-right: 8px;
+        border-radius: 4px;
+
+        .record-id {
+          margin-left: 6px;
+          color: var(--el-text-color-secondary);
+          font-size: 12px;
+        }
       }
 
       .detection-time {

@@ -3,6 +3,15 @@ import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig, Axi
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    silent?: boolean
+  }
+  interface InternalAxiosRequestConfig {
+    silent?: boolean
+  }
+}
+
 // 创建 axios 实例
 const instance: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -12,14 +21,9 @@ const instance: AxiosInstance = axios.create({
 // 请求拦截器
 instance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // 从 localStorage 获取 token
-    const userInfo = localStorage.getItem('userInfo')
-    if (userInfo) {
-      const { token } = JSON.parse(userInfo)
-      if (token && config.headers) {
-        // 添加 token 到请求头
-        config.headers.Authorization = `Bearer ${token}`
-      }
+    const userStore = useUserStore()
+    if (userStore.token && config.headers) {
+      config.headers.Authorization = `Bearer ${userStore.token}`
     }
     return config
   },

@@ -269,7 +269,8 @@ import { Edit, Delete, Plus, Refresh, Search, RefreshRight } from '@element-plus
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Camera, MapPoint } from '@/types/camera'
 import { getCameraList, createCamera, updateCamera, deleteCamera, updateCameraStatus } from '@/api/camera'
-import { formatDateTime } from '@/utils/format'
+import { formatDateTime, formatDeviceStatus } from '@/utils/format'
+import { useLoadingDelay } from '@/composables/useLoadingDelay'
 import { validateRTSP, validateIP } from '@/utils/validate'
 import MapSelector from '@/components/MapSelector/index.vue'
 import wsClient from '@/utils/websocket'
@@ -281,15 +282,6 @@ const userStore = useUserStore()
 
 // 路由
 const route = useRoute()
-
-// 设备状态格式化
-const formatDeviceStatus = (status: number): string => {
-  const statusMap: Record<number, string> = {
-    0: '离线',
-    1: '在线',
-  }
-  return statusMap[status] || '未知'
-}
 
 // 查询参数（不含分页，分页单独用 pagination）
 const queryParams = reactive({
@@ -308,9 +300,7 @@ const pagination = ref({
 
 // 数据列表
 const list = ref<Camera[]>([])
-const loading = ref(false)
-const loadingDelayTimer = ref<ReturnType<typeof setTimeout> | null>(null)
-const showLoadingMask = ref(false)
+const { loading, showLoadingMask, startLoading, stopLoading } = useLoadingDelay()
 const checkingStatus = ref(false)
 const checkingCameraIds = ref<Set<number>>(new Set())
 const selectedRows = ref<Camera[]>([])
@@ -323,18 +313,8 @@ const handleSelectionChange = (rows: Camera[]) => {
   selectedRows.value = rows
 }
 const getList = async () => {
-  if (loadingDelayTimer.value) {
-    clearTimeout(loadingDelayTimer.value)
-    loadingDelayTimer.value = null
-  }
+  startLoading()
   try {
-    loading.value = true
-    showLoadingMask.value = false
-    loadingDelayTimer.value = setTimeout(() => {
-      loadingDelayTimer.value = null
-      showLoadingMask.value = true
-    }, 300)
-
     const res = await getCameraList(
       { ...queryParams, current: pagination.value.current, size: pagination.value.size },
       { silent: true }
@@ -348,12 +328,7 @@ const getList = async () => {
     list.value = []
     pagination.value.total = 0
   } finally {
-    if (loadingDelayTimer.value) {
-      clearTimeout(loadingDelayTimer.value)
-      loadingDelayTimer.value = null
-    }
-    loading.value = false
-    showLoadingMask.value = false
+    stopLoading()
   }
 }
 

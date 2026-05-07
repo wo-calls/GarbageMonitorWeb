@@ -93,8 +93,8 @@ def _handle_start_stream(ws, data, owned_camera_ids):
             or ''
         ).strip() or None
 
-        playback_speed = float(data.get('playbackSpeed', 1.0)) or 1.0
-        detection_interval = float(data.get('detectionInterval', 5.0)) or 5.0
+        playback_speed = float(data.get('playbackSpeed', 1.0)) if data.get('playbackSpeed') is not None else 1.0
+        detection_interval = float(data.get('detectionInterval', 5.0)) if data.get('detectionInterval') is not None else 5.0
 
         def _run():
             try:

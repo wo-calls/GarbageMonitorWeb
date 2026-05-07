@@ -1,4 +1,19 @@
+# ============================================
+# Uni-app
+# ============================================
+
+# Build output
 unpackage/
 dist/
+
+# IDE
 .hbuilderx/
+.trae/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
 .DS_Store
+Thumbs.db

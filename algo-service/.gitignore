@@ -1,20 +1,35 @@
+# ============================================
+# Algo Service (Python)
+# ============================================
+
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
 
 # Local env
 .env
 
-# Model weights and videos are local runtime assets
-weights/*.pt
+# Model weights
+# weights/*.pt
 weights/*.onnx
-demo_videos/*.mp4
-demo_videos/*.avi
-demo_videos/*.mov
 
-# Videos directory - only keep sample1.mp4 and README.md
+# Videos directory - only keep sample1.mp4
 videos/*.mp4
 videos/*.MP4
 videos/*.avi
 videos/*.mov
 !videos/sample1.mp4
+
+# IDE
+.trae/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

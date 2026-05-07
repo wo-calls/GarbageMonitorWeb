@@ -1,6 +1,13 @@
+# ============================================
+# Backend (Python)
+# ============================================
+
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
 
 # Local environment
 .env
@@ -10,3 +17,14 @@ uploads/avatar/*
 uploads/detection/*
 !uploads/avatar/.gitkeep
 !uploads/detection/.gitkeep
+
+# IDE
+.trae/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

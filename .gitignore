@@ -1,7 +1,9 @@
-# Model training directory (large datasets)
-model-training/
+# ============================================
+# 项目级通用忽略规则
+# ============================================
 
 # IDE
+.trae/
 .idea/
 .vscode/
 *.swp
@@ -13,4 +15,6 @@ Thumbs.db
 
 # Logs
 *.log
-.trae/rules/python-env.md
+
+# Model training directory (large datasets)
+model-training/

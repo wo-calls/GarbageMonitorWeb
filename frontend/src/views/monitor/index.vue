@@ -41,17 +41,31 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="24" :md="12" :lg="5">
-              <el-form-item label="播放速度">
-                <el-select v-model="playbackSpeed" placeholder="请选择" class="search-select filter-select speed-select" @change="onStreamParamChange">
-                  <el-option label="0.5x" :value="0.5" />
-                  <el-option label="1.0x (原速)" :value="1.0" />
-                  <el-option label="1.5x" :value="1.5" />
-                  <el-option label="2.0x" :value="2.0" />
+              <el-form-item label="上传间隔">
+                <el-select v-model="uploadInterval" placeholder="请选择" class="search-select filter-select interval-select" @change="onStreamParamChange">
+                  <el-option label="1秒" :value="1" />
+                  <el-option label="3秒" :value="3" />
+                  <el-option label="5秒" :value="5" />
+                  <el-option label="10秒" :value="10" />
+                  <el-option label="30秒" :value="30" />
+                  <el-option label="1分钟" :value="60" />
+                  <el-option label="5分钟" :value="300" />
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="24" :md="6" :lg="7">
+            <el-col :xs="24" :sm="24" :md="6" :lg="4">
               <el-form-item class="search-buttons" label-width="0">
+                <el-tooltip content="切换单/多画面" placement="top" effect="dark">
+                  <el-button
+                    type="primary"
+                    size="default"
+                    plain
+                    @click="toggleDisplayMode"
+                  >
+                    <el-icon><Grid /></el-icon>
+                    {{ isMultiMode ? '多画面' : '单画面' }}
+                  </el-button>
+                </el-tooltip>
                 <el-tooltip content="清空所有显示" placement="top" effect="dark">
                   <el-button
                     type="danger"
@@ -61,7 +75,7 @@
                     :disabled="displayCameras.length === 0"
                   >
                     <el-icon><Delete /></el-icon>
-                    清空显示
+                    清空
                   </el-button>
                 </el-tooltip>
                 <el-button @click="refreshCameras" class="search-button search-button-reset">
@@ -78,10 +92,16 @@
     <div class="monitor-container">
       <!-- 左侧：摄像头视频区域 -->
       <div class="video-panel">
-        <!-- 仅单摄像头显示，无多宫格布局切换 -->
-        <div class="video-grid grid-1" :style="{ overflow: showScrollbar ? 'auto' : 'hidden' }">
+        <!-- 单/多宫格布局 -->
+        <div class="video-grid" :class="gridClass" :style="{ overflow: showScrollbar ? 'auto' : 'hidden' }">
           <template v-if="displayCameras.length > 0">
-            <div v-for="camera in displayCameras" :key="camera.id" class="video-item">
+            <div
+              v-for="camera in displayCameras"
+              :key="camera.id"
+              class="video-item"
+              :class="{ active: activeCamera?.id === camera.id }"
+              @click="activeCamera = camera; fetchRecentDetections(camera.id)"
+            >
               <div class="video-wrapper">
                 <div class="video-controls">
                   <el-tooltip content="移除此摄像头" placement="top" effect="dark">
@@ -124,13 +144,13 @@
       
       <!-- 右侧面板 -->
       <div class="right-panel">
-        <!-- 右侧上方：近期检测记录 -->
+        <!-- 右侧上方：检测记录 -->
         <div class="detection-panel">
           <div class="panel-header">
-            <h3>检测信息</h3>
+            <h3>检测记录</h3>
             <span v-if="activeCamera" class="camera-name-tip">- {{ activeCamera.name }}</span>
           </div>
-          
+
           <template v-if="activeCamera">
             <div class="detection-text-list" v-loading="loadingRecentDetections">
               <!-- 保存检测记录状态提示（最多显示3条） -->
@@ -167,7 +187,7 @@
               </template>
               <template v-else-if="liveDetectionList.filter(i => i.cameraId === activeCamera?.id).length === 0 && recordSaveStatusList.filter(s => s.cameraId === activeCamera?.id).length === 0">
                 <div class="empty-state">
-                  <el-empty 
+                  <el-empty
                     description="暂无检测记录"
                     :image-size="80"
                   >
@@ -181,7 +201,7 @@
           </template>
           <template v-else>
             <div class="empty-state">
-              <el-empty 
+              <el-empty
                 description="请先选择一个摄像头"
                 :image-size="80"
               >
@@ -306,14 +326,17 @@ import { formatDeviceStatus } from '@/utils/format'
 import { 
   Monitor, RefreshRight, VideoCameraFilled, Select, Document,
   PictureFilled, Warning, Picture as PictureIcon, Close, Delete, Message,
-  VideoCamera, InfoFilled, LocationFilled
+  VideoCamera, InfoFilled, LocationFilled, Grid
 } from '@element-plus/icons-vue'
 
 // 短信通知配置（与「短信通知」独立页面共用 Pinia）
 const { smsNotification } = storeToRefs(useSmsNotificationStore())
 
-// 仅支持单摄像头显示（固定 1 路）
-const MAX_DISPLAY_CAMERAS = 1
+// 单/多画面模式切换
+const isMultiMode = ref(false)
+const MAX_DISPLAY_CAMERAS_SINGLE = 1
+const MAX_DISPLAY_CAMERAS_MULTI = 4
+const MAX_DISPLAY_CAMERAS = computed(() => isMultiMode.value ? MAX_DISPLAY_CAMERAS_MULTI : MAX_DISPLAY_CAMERAS_SINGLE)
 // 摄像头列表
 const cameras = ref<Camera[]>([])
 // 当前显示的摄像头列表
@@ -322,8 +345,8 @@ const displayCameras = ref<Camera[]>([])
 const cameraSelectId = ref<number | null>(null)
 // 检测间隔（秒），默认5秒
 const detectionInterval = ref<number>(5)
-// 视频播放速度倍率，1.0 表示原始速度
-const playbackSpeed = ref<number>(1.0)
+// 上传间隔（秒），默认5秒
+const uploadInterval = ref<number>(5)
 
 // 摄像头列表（用于添加摄像头下拉）
 const filteredCamerasForAdd = computed(() => {
@@ -347,9 +370,13 @@ const loadingRecentDetections = ref(false)
 // 当前选中摄像头的实时检测结果列表（随视频检测追加，最新在顶部）
 const liveDetectionList = ref<{ id: string; cameraId: number; result: { has_garbage?: boolean; detections?: any[]; timestamp?: string }; time: string }[]>([])
 const LIVE_DETECTION_LIST_MAX = 50
+// 每个摄像头上次添加实时检测记录的时间戳，用于按检测间隔节流
+const lastLiveDetectionTimeMap = ref<Record<number, number>>({})
 // 保存检测记录的状态列表（用于右侧面板显示，最多保留3条）
 const recordSaveStatusList = ref<{ cameraId: number; saved: boolean; recordId: number; time: string }[]>([])
 const RECORD_SAVE_STATUS_MAX = 3
+// 每个摄像头上次显示"已保存记录"的时间戳，用于按上传间隔节流
+const lastRecordSaveTimeMap = ref<Record<number, number>>({})
 // 是否正在批量检测状态（用于避免检测状态下每个摄像头弹窗）
 const isCheckingAllStatus = ref(false)
 
@@ -417,7 +444,7 @@ const updateDisplayCameras = () => {
   displayCameras.value = displayCameras.value
     .map((dc) => cameras.value.find((c) => c.id === dc.id))
     .filter((c): c is Camera => !!c && (c.status === 1 || !!c.isSimulated))
-    .slice(0, MAX_DISPLAY_CAMERAS)
+    .slice(0, MAX_DISPLAY_CAMERAS.value)
 
   // 检查是否有摄像头被移除，确保停止其视频流
   oldDisplayCameras.forEach(camera => {
@@ -503,6 +530,8 @@ const checkAllCamerasStatus = async () => {
 const handleCameraClick = (camera: Camera) => {
   activeCamera.value = camera
   liveDetectionList.value = []
+  lastLiveDetectionTimeMap.value = {}
+  lastRecordSaveTimeMap.value = {}
   drawerVisible.value = true
 }
 
@@ -623,9 +652,16 @@ const pendingNotification = ref<{ cameraId: number; analysis: string } | null>(n
 
 // VideoPlayer 保存检测记录后回调，携带 recordId
 const onRecordSaved = (payload: { cameraId: number; recordId: number }) => {
+  // 按上传间隔节流：距离上次显示"已保存记录"不足上传间隔则跳过显示
+  const now = Date.now()
+  const lastTime = lastRecordSaveTimeMap.value[payload.cameraId] ?? 0
+  const intervalMs = uploadInterval.value * 1000
+  if (now - lastTime < intervalMs) return
+  lastRecordSaveTimeMap.value[payload.cameraId] = now
+
   // 更新保存状态到右侧面板显示（最多保留3条）
-  const now = new Date()
-  const timeStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+  const date = new Date()
+  const timeStr = `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`
   recordSaveStatusList.value.unshift({
     cameraId: payload.cameraId,
     saved: true,
@@ -744,17 +780,19 @@ const handleCameraSelect = (camera: Camera) => {
     ElMessage.warning(`摄像头 ${camera.name} 当前不在线`)
     return
   }
-  
+
   // 检查摄像头是否已经在显示列表中
   const isAlreadyDisplayed = displayCameras.value.some(c => c.id === camera.id)
-  
+
   // 更新选中的摄像头
   activeCamera.value = camera
   liveDetectionList.value = []
+  lastLiveDetectionTimeMap.value = {}
+  lastRecordSaveTimeMap.value = {}
 
   // 查询该摄像头的近期检测记录
   fetchRecentDetections(camera.id)
-  
+
   // 如果摄像头已经在显示列表中，仅对模拟摄像头重启流以使用最新视频路径，否则只刷新检测记录
   if (isAlreadyDisplayed) {
     if (camera.isSimulated) {
@@ -763,19 +801,64 @@ const handleCameraSelect = (camera: Camera) => {
     }
     return
   }
-  
-  // 单摄像头模式：只显示当前选中的这一个，先停掉其它流
-  displayCameras.value.forEach(cam => {
-    wsClient.send({
-      type: 'stop_stream',
-      data: {
-        cameraId: cam.id
-      }
+
+  // 单画面模式：只显示当前选中的这一个，先停掉其它流
+  if (!isMultiMode.value) {
+    displayCameras.value.forEach(cam => {
+      wsClient.send({
+        type: 'stop_stream',
+        data: {
+          cameraId: cam.id
+        }
+      })
     })
-  })
-  displayCameras.value = [camera]
+    displayCameras.value = [camera]
+    startStream(camera)
+    return
+  }
+
+  // 多画面模式：添加到显示列表（最多4个）
+  if (displayCameras.value.length >= MAX_DISPLAY_CAMERAS.value) {
+    // 移除最早的摄像头
+    const removed = displayCameras.value.shift()
+    if (removed) {
+      wsClient.send({ type: 'stop_stream', data: { cameraId: removed.id } })
+    }
+  }
+  displayCameras.value.push(camera)
   startStream(camera)
 }
+
+// 切换单/多画面模式
+const toggleDisplayMode = () => {
+  // 停止所有当前流
+  displayCameras.value.forEach(cam => {
+    wsClient.send({ type: 'stop_stream', data: { cameraId: cam.id } })
+  })
+
+  // 清空显示列表和相关状态
+  displayCameras.value = []
+  recentDetections.value = []
+  liveDetectionList.value = []
+  lastLiveDetectionTimeMap.value = {}
+  lastRecordSaveTimeMap.value = {}
+  activeCamera.value = undefined
+  cameraSelectId.value = null
+
+  // 切换模式
+  isMultiMode.value = !isMultiMode.value
+
+  ElMessage.success(`已切换为${isMultiMode.value ? '多画面' : '单画面'}模式`)
+}
+
+// 计算当前网格类名
+const gridClass = computed(() => {
+  const count = displayCameras.value.length
+  if (!isMultiMode.value || count <= 1) return 'grid-1'
+  if (count === 2) return 'grid-2'
+  if (count === 3) return 'grid-3'
+  return 'grid-4'
+})
 
 // 头部下拉选择摄像头后加入画面（保留选中项以显示设备名称）
 const onCameraSelectChange = (id: number | null) => {
@@ -803,7 +886,7 @@ const startStream = (camera: Camera) => {
       isSimulated: !!camera.isSimulated,
       simulatedVideoPath: camera.simulatedVideoPath || undefined,
       detectionInterval: detectionInterval.value,
-      playbackSpeed: playbackSpeed.value
+      uploadInterval: uploadInterval.value
     }
   }
   if (!wsClient.isConnected()) {
@@ -991,7 +1074,7 @@ const getDetectionText = (record: DetectionRecord): string => {
     const result = JSON.parse(record.detectionResult)
     const count = result.detections?.length ?? 0
     if (count > 0) return `发现${count}个垃圾`
-    return result.has_garbage ? '发现垃圾' : '环境清洁'
+    return result.has_garbage ? '发现垃圾' : '无垃圾'
   } catch {
     return '无检测信息'
   }
@@ -1002,14 +1085,22 @@ const getLiveDetectionText = (result: { has_garbage?: boolean; detections?: any[
   if (!result) return '无检测信息'
   const count = result.detections?.length ?? 0
   if (count > 0) return `发现${count}个垃圾`
-  return result.has_garbage ? '发现垃圾' : '环境清洁'
+  return result.has_garbage ? '发现垃圾' : '无垃圾'
 }
 
-// 接收 VideoPlayer 的实时检测结果，向当前选中摄像头的列表顶部追加一条
+// 接收 VideoPlayer 的实时检测结果，按检测间隔节流后向列表顶部追加一条
 const onLiveDetectionResult = (payload: { cameraId: number; result: { has_garbage?: boolean; detections?: any[]; timestamp?: string } }) => {
   if (activeCamera.value?.id !== payload.cameraId) return
-  const now = new Date()
-  const time = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+
+  // 按检测间隔节流：距离上次添加记录不足检测间隔则跳过
+  const now = Date.now()
+  const lastTime = lastLiveDetectionTimeMap.value[payload.cameraId] ?? 0
+  const intervalMs = detectionInterval.value * 1000
+  if (now - lastTime < intervalMs) return
+  lastLiveDetectionTimeMap.value[payload.cameraId] = now
+
+  const date = new Date()
+  const time = `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`
   liveDetectionList.value.unshift({
     id: `live-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     cameraId: payload.cameraId,
@@ -1030,17 +1121,26 @@ const removeCamera = (camera: Camera) => {
       cameraId: camera.id
     }
   })
-  
+
   // 从显示列表中移除该摄像头
   displayCameras.value = displayCameras.value.filter(c => c.id !== camera.id)
-  
+
   // 如果移除的是当前选中的摄像头，则清空近期检测记录
   if (activeCamera.value && activeCamera.value.id === camera.id) {
     recentDetections.value = []
     liveDetectionList.value = []
-    activeCamera.value = undefined
+    lastLiveDetectionTimeMap.value = {}
+    lastRecordSaveTimeMap.value = {}
+    // 多画面模式下不移除 activeCamera，除非列表为空
+    if (!isMultiMode.value || displayCameras.value.length === 0) {
+      activeCamera.value = undefined
+    } else {
+      // 切换到列表中的第一个摄像头
+      activeCamera.value = displayCameras.value[0]
+      fetchRecentDetections(activeCamera.value.id)
+    }
   }
-  
+
   ElMessage.success(`已停止显示 ${camera.name} 的视频流`)
 }
 
@@ -1064,6 +1164,8 @@ const clearAllCameras = () => {
   // 清空近期检测记录和当前选中的摄像头
   recentDetections.value = []
   liveDetectionList.value = []
+  lastLiveDetectionTimeMap.value = {}
+  lastRecordSaveTimeMap.value = {}
   activeCamera.value = undefined
   
   ElMessage.success('已清空所有摄像头显示')
@@ -1225,16 +1327,45 @@ const sendOfflineAlert = async (camera: Camera) => {
     grid-template-columns: 1fr;
   }
 
+  &.grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+
+  &.grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+
+  &.grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+
   .video-item {
     width: 100%;
     height: 100%;
-    min-height: 300px;
-    
+    min-height: 200px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    overflow: hidden;
+    cursor: pointer;
+
+    &.active {
+      border-color: #409eff;
+      box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.15);
+    }
+
+    &:hover {
+      border-color: #a0cfff;
+    }
+
     .video-wrapper {
       position: relative;
       width: 100%;
       height: 100%;
-      
+
       .video-controls {
         position: absolute;
         top: 10px;
@@ -1244,17 +1375,17 @@ const sendOfflineAlert = async (camera: Camera) => {
         gap: 5px;
         opacity: 0;
         transition: opacity 0.3s ease;
-        
+
         .remove-camera-btn {
           background-color: rgba(0, 0, 0, 0.6);
           border: none;
-          
+
           &:hover {
             background-color: var(--el-color-danger);
           }
         }
       }
-      
+
       &:hover .video-controls {
         opacity: 1;
       }
